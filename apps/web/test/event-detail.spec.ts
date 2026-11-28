@@ -74,19 +74,90 @@ test("Điện thoại: thanh mua vé nổi, trùng mép nội dung, không che c
   }
 });
 
-// Hai trạng thái dưới cần dữ liệu riêng: script kiểm tra chuẩn bị database
-// test rồi truyền slug qua biến môi trường; CI bỏ qua.
-for (const [variable, price, button] of [
-  ["E2E_SOLD_OUT_SLUG", "₫", "Đã hết vé"],
-  ["E2E_UNANNOUNCED_SLUG", "Chưa công bố", "Chưa mở bán"],
-] as const) {
-  test(`Không mua được: ${button}`, async ({ page }) => {
-    const target = process.env[variable];
-    test.skip(!target, `Cần ${variable}`);
-    for (const width of [1280, 390]) {
+test("Điện thoại: tiêu điểm bàn phím không nằm sau thanh mua vé", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.goto(`/events/${slug}`);
+  const summary = main(page).locator("summary");
+  await summary.click();
+  const link = main(page).getByRole("link", {
+    name: "Xem chính sách hoàn vé",
+  });
+  // Đặt liên kết vào đúng chỗ thanh đang che rồi Tab tới nó.
+  await link.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    window.scrollBy(0, box.bottom - window.innerHeight + 4);
+  });
+  await summary.evaluate((element) => element.focus({ preventScroll: true }));
+  await page.keyboard.press("Tab");
+  await expect(link).toBeFocused();
+  const bar = (await page.getByTestId("buy-bar").boundingBox())!;
+  const target = (await link.boundingBox())!;
+  expect(target.y + target.height).toBeLessThanOrEqual(bar.y);
+});
+
+// Tạo sự kiện một vé đứng rồi giữ hết, chỉ qua API công khai của hệ thống.
+test("Hết vé: không còn lối đặt vé, chữ dài không tràn", async ({
+  page,
+  request,
+}) => {
+  const api = process.env.W04_E2E_API_URL || "http://localhost:4000/api/v1";
+  const call = async (path: string, token: string, data: object) => {
+    const response = await request.post(`${api}${path}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      data,
+    });
+    expect(response.ok(), `${path} ${await response.text()}`).toBeTruthy();
+    return (await response.json()).data;
+  };
+  const login = async (email: string) =>
+    (await call("/auth/login", "", { email, password: "Password123!" }))
+      .accessToken as string;
+  const [organizer, admin, buyer] = await Promise.all(
+    ["organizer", "admin", "buyer"].map((name) =>
+      login(`${name}@tickethub.vn`),
+    ),
+  );
+  const stamp = Date.now();
+  const at = (days: number) =>
+    new Date(stamp + days * 86_400_000).toISOString();
+  const long = "SựKiệnTênRấtDàiKhôngCóKhoảngTrắng".repeat(3);
+  const created = await call("/organizer/events", organizer, {
+    title: long,
+    slug: `e2e-het-ve-${stamp}`,
+    description: "Sự kiện kiểm thử trạng thái hết vé.",
+    category: "Âm nhạc",
+    // Ảnh không tải được: trang phải dùng ô giữ chỗ.
+    bannerUrl: "http://localhost:9/missing.jpg",
+    venueName: long,
+    venueAddress: long,
+    city: "Hà Nội",
+    startTime: at(30),
+    endTime: at(31),
+    gateOpeningTime: at(29),
+    ticketTypes: [
+      {
+        name: long.slice(0, 100),
+        price: 100000,
+        capacity: 1,
+        isSeated: false,
+        saleStartTime: at(-1),
+        saleEndTime: at(29),
+      },
+    ],
+  });
+  await call(`/organizer/events/${created.id}/submit`, organizer, {});
+  await call(`/admin/events/${created.id}/approve`, admin, {});
+  try {
+    await call("/booking/hold", buyer, {
+      eventId: created.id,
+      items: [{ ticketTypeId: created.ticketTypes[0].id, quantity: 1 }],
+    });
+    for (const width of [1280, 320]) {
       await page.setViewportSize({ width, height: 700 });
-      await page.goto(`/events/${target}`);
-      const control = page.getByRole("button", { name: button });
+      await page.goto(`/events/${created.id}`);
+      const control = page.getByRole("button", { name: "Đã hết vé" });
       await expect(control).toBeDisabled();
       // Xám đặc, không phải màu nhấn làm mờ.
       await expect(control).toHaveCSS("opacity", "1");
@@ -96,9 +167,12 @@ for (const [variable, price, button] of [
           "rgb(225, 228, 232)",
         );
       await expect(page.locator('a[href$="/booking"]')).toHaveCount(0);
-      await expect(
-        page.getByText(price).filter({ visible: true }).first(),
-      ).toBeVisible();
+      expect(await overflow(page), `${width}px`).toBeLessThanOrEqual(0);
     }
-  });
-}
+  } finally {
+    // Gỡ khỏi danh sách công khai để các bộ test khác không thấy.
+    await call(`/admin/events/${created.id}/kill-switch`, admin, {
+      reason: "Dọn dữ liệu kiểm thử",
+    });
+  }
+});

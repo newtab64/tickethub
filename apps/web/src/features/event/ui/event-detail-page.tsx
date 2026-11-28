@@ -35,6 +35,9 @@ const SALE: Record<SaleState, { button: string; note: string }> = {
 const CARD = "rounded-3xl bg-background p-6 shadow-sheet";
 const HEADING = "text-[17px] font-semibold";
 
+// Chừa chỗ cho thanh mua vé khi trình duyệt cuộn tới phần tử đang trỏ.
+const ABOVE_BUY_BAR = "max-lg:scroll-mb-28";
+
 const TERMS = [
   "Mỗi giao dịch mua tối đa 6 vé.",
   "Chỗ ngồi được hệ thống phân bổ tự động, ưu tiên các ghế liền kề nhau trong cùng một hàng.",
@@ -179,7 +182,12 @@ export function EventDetailPage({ event }: { event: PublicEvent }) {
             </section>
 
             <details className={cn(CARD, "group py-4")}>
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-2xl focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-solid [&::-webkit-details-marker]:hidden">
+              <summary
+                className={cn(
+                  ABOVE_BUY_BAR,
+                  "flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-2xl focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-solid [&::-webkit-details-marker]:hidden",
+                )}
+              >
                 <span className={HEADING}>Điều khoản và lưu ý</span>
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-fill">
                   <ChevronDown
@@ -197,7 +205,10 @@ export function EventDetailPage({ event }: { event: PublicEvent }) {
               </ul>
               <Link
                 href="/faq?tab=refund"
-                className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+                className={cn(
+                  ABOVE_BUY_BAR,
+                  "inline-flex min-h-11 items-center font-semibold underline underline-offset-4",
+                )}
               >
                 Xem chính sách hoàn vé
               </Link>
