@@ -35,8 +35,9 @@ def q(tag):
     return "{%s}%s" % (SVG_NS, tag)
 
 
-def sprite_xml(sid, d, text_items, fill, eid):
+def sprite_xml(sid, d, text_items, fill, eid, dy=None):
     t_xml = ""
+    dy_attr = f' dy="{dy}"' if dy else ""
     for lbl, tx, ty, fs, rot in text_items:
         tr = (
             f' transform="rotate({rot:.1f} {tx:.1f} {ty:.1f})"'
@@ -44,7 +45,7 @@ def sprite_xml(sid, d, text_items, fill, eid):
             else ""
         )
         t_xml += (
-            f'<text x="{tx:.2f}" y="{ty:.2f}"{tr} font-size="{fs:.1f}" '
+            f'<text x="{tx:.2f}" y="{ty:.2f}"{dy_attr}{tr} font-size="{fs:.1f}" '
             f'text-anchor="middle" eid="{eid}" t="tc">{lbl}</text>'
         )
     return (
@@ -148,9 +149,10 @@ def ensure_stadium_concert_svg():
         sprite_xml(
             f"s{sid_counter}",
             d_prio,
-            [("PRIORITY", 1830, 1080, 42, 0)],
+            [("PRIORITY", 1835, 1075, 32, 0)],
             "#a8f0c6",
             "11448",
+            dy="0.35em",
         )
     )
     sid_counter += 1
@@ -164,9 +166,10 @@ def ensure_stadium_concert_svg():
         sprite_xml(
             f"s{sid_counter}",
             d_pen,
-            [("STANDING PEN", 2048, 1650, 72, 0)],
+            [("STANDING PEN", 2048, 1640, 68, 0)],
             "#92f4cf",
             "682",
+            dy="0.35em",
         )
     )
     sid_counter += 1
@@ -188,9 +191,10 @@ def ensure_stadium_concert_svg():
             sprite_xml(
                 f"s{sid_counter}",
                 d_fl,
-                [(lbl, fx + fw / 2, fy + fh / 2 + 18, 50, 0)],
+                [(lbl, fx + fw / 2, fy + fh / 2, 48, 0)],
                 "#d8b4fe",
                 lbl,
+                dy="0.35em",
             )
         )
         sid_counter += 1
@@ -209,7 +213,14 @@ def ensure_stadium_concert_svg():
         d, mx, my, rot = u_bowl_wedge(cx, cy_curve, half_w, straight_top, 40, 340, t1, t2)
         eid = "885" if sec_id in ("147", "148") else sec_id
         sprites.append(
-            sprite_xml(f"s{sid_counter}", d, [(sec_id, mx, my, 56, rot)], "#b5d5fc", eid)
+            sprite_xml(
+                f"s{sid_counter}",
+                d,
+                [(sec_id, mx, my, 46, rot)],
+                "#b5d5fc",
+                eid,
+                dy="0.35em",
+            )
         )
         sid_counter += 1
 
@@ -222,7 +233,14 @@ def ensure_stadium_concert_svg():
             cx, cy_curve, half_w, straight_top, 355, 455, t1, t2, steps=6
         )
         sprites.append(
-            sprite_xml(f"s{sid_counter}", d, [(lbl, mx, my, 32, rot)], "#fde68a", lbl)
+            sprite_xml(
+                f"s{sid_counter}",
+                d,
+                [(lbl, mx, my, 30, rot)],
+                "#fde68a",
+                lbl,
+                dy="0.35em",
+            )
         )
         sid_counter += 1
 
@@ -239,7 +257,14 @@ def ensure_stadium_concert_svg():
         d, mx, my, rot = u_bowl_wedge(cx, cy_curve, half_w, straight_top, 470, 740, t1, t2)
         eid = "885" if sec_id in ("442", "443") else sec_id
         sprites.append(
-            sprite_xml(f"s{sid_counter}", d, [(sec_id, mx, my, 54, rot)], "#fbcfe8", eid)
+            sprite_xml(
+                f"s{sid_counter}",
+                d,
+                [(sec_id, mx, my, 48, rot)],
+                "#fbcfe8",
+                eid,
+                dy="0.35em",
+            )
         )
         sid_counter += 1
 
@@ -256,7 +281,12 @@ def ensure_stadium_concert_svg():
         d, mx, my, rot = u_bowl_wedge(cx, cy_curve, half_w, straight_top, 760, 1040, t1, t2)
         sprites.append(
             sprite_xml(
-                f"s{sid_counter}", d, [(sec_id, mx, my, 54, rot)], "#c7d2fe", sec_id
+                f"s{sid_counter}",
+                d,
+                [(sec_id, mx, my, 48, rot)],
+                "#c7d2fe",
+                sec_id,
+                dy="0.35em",
             )
         )
         sid_counter += 1
@@ -316,22 +346,29 @@ def ensure_stadium_concert_svg():
 
 
 def ensure_theater_svg():
-    cx, cy = 2048.0, 620.0
+    cx, cy = 2048.0, 580.0
     sprites = []
     sid_counter = 3200000
 
     # 1. Front VIP Stalls (radial fan around Orchestra Pit, 7 wedges)
     # Center 5 wedges -> eid "vip", Outer 2 wing wedges -> eid "518"
     vip_labels = ["518A", "VIP 1", "VIP 2", "VIP 3", "VIP 4", "VIP 5", "518B"]
-    a_start, a_end = 132.0, 48.0
+    a_start, a_end = 136.0, 44.0
     n_vip = len(vip_labels)
     for i, lbl in enumerate(vip_labels):
-        d1 = a_start + (a_end - a_start) * (i / n_vip) - 0.5
-        d2 = a_start + (a_end - a_start) * ((i + 1) / n_vip) + 0.5
-        d, mx, my, rot = radial_wedge(cx, cy, 520, 420, 860, 700, d1, d2, steps=10)
+        d1 = a_start + (a_end - a_start) * (i / n_vip) - 0.55
+        d2 = a_start + (a_end - a_start) * ((i + 1) / n_vip) + 0.55
+        d, mx, my, rot = radial_wedge(cx, cy, 550, 430, 910, 710, d1, d2, steps=10)
         eid = "518" if lbl.startswith("518") else "vip"
         sprites.append(
-            sprite_xml(f"s{sid_counter}", d, [(lbl, mx, my, 44, rot)], "#fde68a", eid)
+            sprite_xml(
+                f"s{sid_counter}",
+                d,
+                [(lbl, mx, my, 32, rot)],
+                "#fde68a",
+                eid,
+                dy="0.35em",
+            )
         )
         sid_counter += 1
 
@@ -341,53 +378,69 @@ def ensure_theater_svg():
     for i, lbl in enumerate(orch_front):
         d1 = a_start + (a_end - a_start) * (i / len(orch_front)) - 0.5
         d2 = a_start + (a_end - a_start) * ((i + 1) / len(orch_front)) + 0.5
-        d, mx, my, rot = radial_wedge(cx, cy, 885, 725, 1270, 1040, d1, d2, steps=10)
+        d, mx, my, rot = radial_wedge(cx, cy, 940, 735, 1300, 1020, d1, d2, steps=10)
         sprites.append(
-            sprite_xml(f"s{sid_counter}", d, [(lbl, mx, my, 50, rot)], "#b5d5fc", "orch")
+            sprite_xml(
+                f"s{sid_counter}",
+                d,
+                [(lbl, mx, my, 46, rot)],
+                "#b5d5fc",
+                "orch",
+                dy="0.35em",
+            )
         )
         sid_counter += 1
 
     # 3. Main Orchestra Stalls / Parterre - Rear Band (7 radial wedges: 111..117 -> eid "orch" & "519")
     orch_rear = ["111", "112", "113", "114", "115", "116", "117"]
+    a_start, a_end = 134.0, 46.0
     for i, lbl in enumerate(orch_rear):
         d1 = a_start + (a_end - a_start) * (i / len(orch_rear)) - 0.5
         d2 = a_start + (a_end - a_start) * ((i + 1) / len(orch_rear)) + 0.5
-        d, mx, my, rot = radial_wedge(cx, cy, 1295, 1065, 1660, 1365, d1, d2, steps=10)
+        d, mx, my, rot = radial_wedge(cx, cy, 1330, 1045, 1670, 1320, d1, d2, steps=10)
         eid = "519" if lbl in ("111", "117") else "orch"
         sprites.append(
-            sprite_xml(f"s{sid_counter}", d, [(lbl, mx, my, 50, rot)], "#93c5fd", eid)
+            sprite_xml(
+                f"s{sid_counter}",
+                d,
+                [(lbl, mx, my, 46, rot)],
+                "#93c5fd",
+                eid,
+                dy="0.35em",
+            )
         )
         sid_counter += 1
 
-    # 4. Stepped Side Opera Loge Boxes (L1..L8 on West wall, R1..R8 on East wall -> eid "box")
+    # 4. Stepped Side Opera Loge Boxes (L1..L8 on West wall, R1..R8 on East wall -> eid "box" & "885")
+    # Positioned cleanly along the angled side walls flanking Orchestra, clear of Dress Circle & Balcony.
     for i in range(8):
-        # Left boxes along angled West wall
-        bx = 470 - i * 18
-        by = 820 + i * 185
-        bw, bh = 195, 160
-        d_l = f"M{bx},{by} L{bx + bw},{by + 22} L{bx + bw},{by + bh + 22} L{bx},{by + bh} Z"
+        bx = 620 - i * 36
+        by = 680 + i * 140
+        bw, bh = 175, 120
+        d_l = f"M{bx},{by} L{bx + bw},{by + 16} L{bx + bw},{by + bh + 16} L{bx},{by + bh} Z"
         eid_box = "885" if i >= 6 else "box"
         sprites.append(
             sprite_xml(
                 f"s{sid_counter}",
                 d_l,
-                [(f"L{i + 1}", bx + bw / 2, by + bh / 2 + 20, 42, 0)],
+                [(f"L{i + 1}", bx + bw / 2, by + bh / 2 + 8, 38, 0)],
                 "#bbf7d0",
                 eid_box,
+                dy="0.35em",
             )
         )
         sid_counter += 1
 
-        # Right boxes along angled East wall
-        rx = 3626 + i * 18 - bw
-        d_r = f"M{rx},{by + 22} L{rx + bw},{by} L{rx + bw},{by + bh} L{rx},{by + bh + 22} Z"
+        rx = 4096 - bx - bw
+        d_r = f"M{rx},{by + 16} L{rx + bw},{by} L{rx + bw},{by + bh} L{rx},{by + bh + 16} Z"
         sprites.append(
             sprite_xml(
                 f"s{sid_counter}",
                 d_r,
-                [(f"R{i + 1}", rx + bw / 2, by + bh / 2 + 20, 42, 0)],
+                [(f"R{i + 1}", rx + bw / 2, by + bh / 2 + 8, 38, 0)],
                 "#bbf7d0",
                 eid_box,
+                dy="0.35em",
             )
         )
         sid_counter += 1
@@ -395,40 +448,58 @@ def ensure_theater_svg():
     # 5. Royal Center Box & Dress Circle / Mezzanine (11 curved wedges: 201..211)
     # Center wedge 206 is ROYAL BOX (eid "box"), inner wedges -> eid "orch", wing wedges -> eid "520"
     dc_secs = ["201", "202", "203", "204", "205", "ROYAL", "207", "208", "209", "210", "211"]
-    a_start, a_end = 144.0, 36.0
+    a_start, a_end = 130.0, 50.0
     for i, lbl in enumerate(dc_secs):
-        d1 = a_start + (a_end - a_start) * (i / len(dc_secs)) - 0.45
-        d2 = a_start + (a_end - a_start) * ((i + 1) / len(dc_secs)) + 0.45
-        d, mx, my, rot = radial_wedge(cx, cy, 1820, 1520, 2240, 1870, d1, d2, steps=10)
+        d1 = a_start + (a_end - a_start) * (i / len(dc_secs)) - 0.35
+        d2 = a_start + (a_end - a_start) * ((i + 1) / len(dc_secs)) + 0.35
+        d, mx, my, rot = radial_wedge(cx, cy, 1830, 1480, 2210, 1790, d1, d2, steps=10)
         if lbl == "ROYAL":
             eid = "box"
+            fs = 36
         elif lbl in ("201", "202", "210", "211"):
             eid = "520"
+            fs = 42
         else:
             eid = "orch"
+            fs = 42
         sprites.append(
-            sprite_xml(f"s{sid_counter}", d, [(lbl, mx, my, 46, rot)], "#f9a8d4", eid)
+            sprite_xml(
+                f"s{sid_counter}",
+                d,
+                [(lbl, mx, my, fs, rot)],
+                "#f9a8d4",
+                eid,
+                dy="0.35em",
+            )
         )
         sid_counter += 1
 
     # 6. Grand Tier Balcony - Lower Ring (13 sweeping wedges: 301..313 -> eid "balc")
     balc_lower = [f"30{i}" if i < 10 else f"3{i}" for i in range(1, 14)]
-    a_start, a_end = 148.0, 32.0
+    a_start, a_end = 128.0, 52.0
     for i, lbl in enumerate(balc_lower):
-        d1 = a_start + (a_end - a_start) * (i / len(balc_lower)) - 0.4
-        d2 = a_start + (a_end - a_start) * ((i + 1) / len(balc_lower)) + 0.4
-        d, mx, my, rot = radial_wedge(cx, cy, 2290, 1915, 2720, 2275, d1, d2, steps=10)
+        d1 = a_start + (a_end - a_start) * (i / len(balc_lower)) - 0.3
+        d2 = a_start + (a_end - a_start) * ((i + 1) / len(balc_lower)) + 0.3
+        d, mx, my, rot = radial_wedge(cx, cy, 2255, 1830, 2640, 2145, d1, d2, steps=10)
         sprites.append(
-            sprite_xml(f"s{sid_counter}", d, [(lbl, mx, my, 48, rot)], "#c4b5fd", "balc")
+            sprite_xml(
+                f"s{sid_counter}",
+                d,
+                [(lbl, mx, my, 42, rot)],
+                "#c4b5fd",
+                "balc",
+                dy="0.35em",
+            )
         )
         sid_counter += 1
 
     # 7. Upper Amphitheater Gallery - Outer Ring (13 sweeping wedges: 401..413 -> eid "balc", "521", "885")
     balc_upper = [f"40{i}" if i < 10 else f"4{i}" for i in range(1, 14)]
+    a_start, a_end = 124.0, 56.0
     for i, lbl in enumerate(balc_upper):
-        d1 = a_start + (a_end - a_start) * (i / len(balc_upper)) - 0.4
-        d2 = a_start + (a_end - a_start) * ((i + 1) / len(balc_upper)) + 0.4
-        d, mx, my, rot = radial_wedge(cx, cy, 2750, 2305, 3160, 2650, d1, d2, steps=10)
+        d1 = a_start + (a_end - a_start) * (i / len(balc_upper)) - 0.28
+        d2 = a_start + (a_end - a_start) * ((i + 1) / len(balc_upper)) + 0.28
+        d, mx, my, rot = radial_wedge(cx, cy, 2685, 2185, 3050, 2490, d1, d2, steps=10)
         if i in (0, 12):
             eid = "885"
         elif i in (1, 2, 10, 11):
@@ -436,27 +507,34 @@ def ensure_theater_svg():
         else:
             eid = "balc"
         sprites.append(
-            sprite_xml(f"s{sid_counter}", d, [(lbl, mx, my, 46, rot)], "#ddd6fe", eid)
+            sprite_xml(
+                f"s{sid_counter}",
+                d,
+                [(lbl, mx, my, 42, rot)],
+                "#ddd6fe",
+                eid,
+                dy="0.35em",
+            )
         )
         sid_counter += 1
 
     # Curved Proscenium Stage with Apron & Acoustic Wings
     stage_d = (
-        "M980,220 L3116,220 L3116,580 L2820,580 "
-        "Q2048,840 1276,580 L980,580 Z"
+        "M980,210 L3116,210 L3116,555 L2820,555 "
+        "Q2048,805 1276,555 L980,555 Z"
     )
     stage_group = (
         '<g id="config_stage 1" stroke="none" stroke-width="1">'
         f'<path d="{stage_d}" fill="#999999"/>'
-        '<text x="2048" y="485" fill="#000000" font-family="ArialMT, Arial" '
+        '<text x="2048" y="465" fill="#000000" font-family="ArialMT, Arial" '
         'font-weight="400" font-size="130" text-anchor="middle">STAGE</text>'
         "</g>"
     )
 
-    # Orchestra Pit + FOH Control Booth + Acoustic Reflector Towers + Outer Opera Wall
-    pit_d = "M1340,635 Q2048,885 2756,635 L2680,785 Q2048,1010 1416,785 Z"
+    # Orchestra Pit + FOH Control Booth + Acoustic Reflector Towers
+    pit_d = "M1340,615 Q2048,855 2756,615 L2680,760 Q2048,975 1416,760 Z"
     xboxes = ""
-    for bx, by in [(740, 620), (3226, 620), (740, 2320), (3226, 2320)]:
+    for bx, by in [(820, 560), (3156, 560)]:
         xboxes += (
             '<g fill="none" stroke="#000000" stroke-width="4">'
             f'<path d="M{bx},{by}h120v95h-120z"/>'
@@ -465,24 +543,14 @@ def ensure_theater_svg():
             "</g>"
         )
 
-    outer_arc = [
-        polar(cx, cy, 3260, 2740, 152.0 + (28.0 - 152.0) * i / 36)
-        for i in range(37)
-    ]
-    wall_d = (
-        "M680,380 L3416,380 L3680,2020 "
-        + "".join(f"L{x:.1f},{y:.1f}" for x, y in reversed(outer_arc))
-        + " L416,2020 Z"
-    )
-
     sprites_group = (
         '<g id="config_sprites 1">'
         f'<path d="{pit_d}" fill="#cccccc" stroke="none" stroke-width="1"/>'
-        '<text x="2048" y="835" fill="#000000" stroke="none" stroke-width="1" '
-        'font-family="ArialMT, Arial" font-weight="400" font-size="52" text-anchor="middle">ORCHESTRA PIT</text>'
-        '<path d="M1878,2005h340v125h-340z" fill="#cccccc" stroke="none" stroke-width="1"/>'
-        '<text x="2048" y="2088" fill="#000000" stroke="none" stroke-width="1" '
-        'font-family="ArialMT, Arial" font-weight="400" font-size="64" text-anchor="middle">FOH</text>'
+        '<text x="2048" y="810" fill="#000000" stroke="none" stroke-width="1" '
+        'font-family="ArialMT, Arial" font-weight="400" font-size="48" text-anchor="middle">ORCHESTRA PIT</text>'
+        '<path d="M1878,1922h340v116h-340z" fill="#cccccc" stroke="none" stroke-width="1"/>'
+        '<text x="2048" y="2000" fill="#000000" stroke="none" stroke-width="1" '
+        'font-family="ArialMT, Arial" font-weight="400" font-size="60" text-anchor="middle">FOH</text>'
         f"{xboxes}"
         "</g>"
     )
@@ -490,7 +558,7 @@ def ensure_theater_svg():
     svg = (
         '<svg style="enable-background:new 0 0 4096 4096;" version="1.1" '
         'xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
-        'viewBox="240.00000, 180.00000, 3616.00000, 3280.00000">'
+        'viewBox="220.00000, 160.00000, 3656.00000, 3040.00000">'
         "<g>"
         + "".join(sprites)
         + "</g>"
