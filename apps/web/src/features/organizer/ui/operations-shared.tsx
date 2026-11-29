@@ -110,7 +110,7 @@ export function OperationsDetails({
 }) {
   return (
     <details className="group min-w-0 rounded-3xl bg-background">
-      <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 rounded-3xl px-4 text-[17px] font-semibold hover:bg-muted focus-visible:-outline-offset-4 sm:px-6 [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 rounded-3xl px-4 text-[17px] font-semibold hover:bg-accent hover:text-accent-foreground hover:inset-ring-1 hover:inset-ring-accent-foreground/25 focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-4 sm:px-6 [&::-webkit-details-marker]:hidden">
         {title}
         <ChevronDown
           aria-hidden="true"

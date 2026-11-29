@@ -366,7 +366,11 @@ test("PR49 bộ lọc strict, tiền dạng chuỗi, hoàn âm không bị gán 
   await page.getByText("Chi tiết doanh thu", { exact: true }).click();
   await expect(page.getByText("66.67%", { exact: true })).toBeVisible();
   await expect(page.getByText(/-500\.000/)).toBeVisible();
-  await page.getByText("Bộ lọc báo cáo", { exact: true }).click();
+  const filters = page.getByText("Bộ lọc báo cáo", { exact: true });
+  await filters.hover();
+  await expect(filters).toHaveCSS("background-color", "rgb(238, 242, 255)");
+  await expect(filters).toHaveCSS("color", "rgb(55, 48, 163)");
+  await filters.click();
   await page.getByLabel("Từ ngày", { exact: true }).fill("2026-11-01");
   await page.getByLabel("Đến ngày", { exact: true }).fill("2026-11-06");
   await expectInsetSelectArrow(page.getByLabel("Hạng vé", { exact: true }));
