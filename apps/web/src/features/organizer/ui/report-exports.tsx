@@ -112,11 +112,6 @@ export function ReportExports({
             Cập nhật danh sách tệp
           </Button>
         </div>
-        <p className="text-[13px] text-muted-foreground">
-          Xuất theo bộ lọc đã áp dụng. Tối đa 3 tác vụ chờ/xử lý cho mỗi tài
-          khoản. Dữ liệu lấy tại lúc worker xử lý và có thể khác lần xem
-          dashboard.
-        </p>
         {create.isSuccess && (
           <p role="status" className="text-[15px] text-primary">
             Đã gửi yêu cầu xuất báo cáo. Trạng thái sẽ tự cập nhật.
