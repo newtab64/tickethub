@@ -53,7 +53,7 @@ export function GateMonitoring({ eventId }: { eventId: string }) {
               {query.error || history.error
                 ? "Mất kết nối cập nhật. Dữ liệu bên dưới có thể đã cũ."
                 : live
-                  ? "Tự động cập nhật mỗi 5 giây khi đang mở trang"
+                  ? "Tự động cập nhật"
                   : "Đã tạm dừng cập nhật"}
             </p>
             {data && (
