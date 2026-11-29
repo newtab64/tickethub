@@ -18,7 +18,6 @@ import {
   sectionTitleClass,
   QueryMessage,
   OperationsSelect,
-  time,
   vnd,
   number,
 } from "./operations-shared";
@@ -225,12 +224,6 @@ export function RevenueDashboard({ eventId }: { eventId: string }) {
                 note={`${number(summary.total_cancelled_tickets)} vé đã hủy trong nhóm vé của kỳ`}
               />
             </dl>
-            <p className="mb-4 text-[13px] text-muted-foreground">
-              Cập nhật {time(summary.refreshed_at)}. Số liệu có thể trễ khoảng 6
-              phút. Tiền thu đã tính giảm giá và được ghi nhận theo ngày thanh
-              toán. Tiền hoàn được ghi nhận theo ngày hoàn tất, theo giờ Việt
-              Nam. Số tiền thu sau hoàn chưa trừ phí.
-            </p>
             <div className="overflow-x-auto border-t border-border pt-4">
               <table className="w-full text-[15px] text-left">
                 <caption className={`${sectionTitleClass} mb-4 text-left`}>
