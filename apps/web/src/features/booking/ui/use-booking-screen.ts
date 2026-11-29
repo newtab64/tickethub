@@ -25,6 +25,8 @@ import {
   requestRelease,
   releaseOnPageLeave,
 } from "../api/booking-client";
+import { applyInventoryOverrides } from "../domain/seat-stream";
+import { useSeatStream } from "./use-seat-stream";
 import { useSession } from "@/features/identity";
 
 /** Trang thai va hanh dong cua man hinh dat ve cho mot su kien. */
@@ -39,10 +41,28 @@ export function useBookingScreen(
   const cannotBuyTickets = isAdmin || isOrganizer;
 
   const mapKey = eventMapKey(event);
-  // Moc thoi gian la lan tai du lieu gan nhat (cap nhat moi 10 giay).
+  // Luong SSE cap nhat ghe thoi gian thuc, du phong polling dong bo ton kho moi 10 giay.
+  const seatStream = useSeatStream({
+    eventId: event.id,
+    onInventorySync: refresh,
+  });
+
+  // Moc thoi gian la lan tai du lieu gan nhat; chi ghi de ton kho du phong khi moi hon PublicEvent.
   const allListings = useMemo(
-    () => toTicketListings(event, updatedAt),
-    [event, updatedAt],
+    () =>
+      applyInventoryOverrides(
+        toTicketListings(event, updatedAt),
+        !seatStream.isConnected && seatStream.inventorySnapshotAt > updatedAt
+          ? seatStream.inventorySnapshot
+          : null,
+      ),
+    [
+      event,
+      updatedAt,
+      seatStream.isConnected,
+      seatStream.inventorySnapshot,
+      seatStream.inventorySnapshotAt,
+    ],
   );
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -250,6 +270,9 @@ export function useBookingScreen(
     setHoldErrorMessage,
     filteredListings,
     zoneInfoMap,
+    streamConnected: seatStream.isConnected,
+    streamPolling: seatStream.isPollingFallback,
+    seatStatusMap: seatStream.seatStatusMap,
     handleStartHold,
     handleCancelHold,
     formatCountdown,

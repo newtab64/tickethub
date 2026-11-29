@@ -7,9 +7,14 @@ import { HeaderActions } from "@/features/identity";
 import { SiteHeader } from "@/shared/ui/site-header";
 import type { BookingScreen } from "./use-booking-screen";
 
-/** Header đặt vé: quay lại trang sự kiện, tên sự kiện ở giữa. */
+/** Header đặt vé: quay lại trang sự kiện, tên sự kiện và trạng thái đồng bộ ở giữa. */
 export function BookingHeader({ vm }: { vm: BookingScreen }) {
-  const { event } = vm;
+  const { event, streamConnected, streamPolling } = vm;
+  const syncLabel = streamConnected
+    ? "Cập nhật trực tiếp"
+    : streamPolling
+      ? "Đồng bộ mỗi 10 giây"
+      : null;
 
   return (
     <SiteHeader
@@ -31,6 +36,18 @@ export function BookingHeader({ vm }: { vm: BookingScreen }) {
           <p className="truncate text-[13px] text-muted-foreground">
             {formatEventDateTime(event.startTime)}
             <span className="max-sm:hidden">, {event.city}</span>
+            {syncLabel && (
+              <span className="max-md:hidden">
+                {" · "}
+                <span
+                  aria-hidden="true"
+                  className={`mr-1 inline-block size-2 rounded-full align-middle ${
+                    streamConnected ? "bg-success" : "bg-muted-foreground"
+                  }`}
+                />
+                {syncLabel}
+              </span>
+            )}
           </p>
         </div>
       }
