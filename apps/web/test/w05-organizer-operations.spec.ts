@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { readFile, mkdir } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import { createHmac } from "node:crypto";
@@ -26,6 +26,22 @@ async function captureEvidence(page: Page, file: string) {
       "nextjs-portal, .tsqd-parent-container { display: none !important; }",
   });
 }
+async function expectInsetSelectArrow(select: Locator) {
+  await expect(select).toHaveCSS("appearance", "none");
+  const arrow = select.locator("..").locator("svg");
+  await expect(arrow).toBeVisible();
+  const fieldBox = (await select.boundingBox())!;
+  const arrowBox = (await arrow.boundingBox())!;
+  expect(fieldBox.x + fieldBox.width - arrowBox.x - arrowBox.width).toBeCloseTo(
+    24,
+    0,
+  );
+  expect(arrowBox.y + arrowBox.height / 2).toBeCloseTo(
+    fieldBox.y + fieldBox.height / 2,
+    0,
+  );
+}
+
 const eventId = "10000000-0000-4000-8000-000000000001",
   secondId = "10000000-0000-4000-8000-000000000002";
 const gateId = "20000000-0000-4000-8000-000000000001",
@@ -269,6 +285,7 @@ test("PR49 nhân viên: phân trang cổng, gán bằng userId, bỏ phân công
   await page.goto("/organizer/staff");
   await expect(page.getByText("Nhân viên A", { exact: true })).toBeVisible();
   await captureEvidence(page, "staff-management.png");
+  await expectInsetSelectArrow(page.getByLabel("Cổng của Nhân viên A"));
   await page.getByLabel("Cổng của Nhân viên A").selectOption(secondGate);
   await expect.poll(() => changes.length).toBe(1);
   expect(changes[0]).toEqual({
@@ -343,6 +360,8 @@ test("PR49 bộ lọc strict, tiền dạng chuỗi, hoàn âm không bị gán 
   await page.getByText("Bộ lọc báo cáo", { exact: true }).click();
   await page.getByLabel("Từ ngày", { exact: true }).fill("2026-11-01");
   await page.getByLabel("Đến ngày", { exact: true }).fill("2026-11-06");
+  await expectInsetSelectArrow(page.getByLabel("Sự kiện", { exact: true }));
+  await expectInsetSelectArrow(page.getByLabel("Hạng vé", { exact: true }));
   await page.getByLabel("Hạng vé", { exact: true }).selectOption(gateId);
   await page.getByLabel("Mã voucher", { exact: true }).fill(" summer ");
   await page.getByRole("button", { name: "Áp dụng", exact: true }).click();
@@ -418,6 +437,9 @@ test("PR49 xuất XLSX nền, khôi phục sau F5, tải bằng Bearer qua endpo
   await page.getByLabel("Đến ngày", { exact: true }).fill("2026-11-06");
   await page.getByRole("button", { name: "Áp dụng", exact: true }).click();
   await page.getByText("Xuất báo cáo và lịch sử tệp", { exact: true }).click();
+  await expectInsetSelectArrow(
+    page.getByLabel("Định dạng báo cáo", { exact: true }),
+  );
   await page
     .getByLabel("Định dạng báo cáo", { exact: true })
     .selectOption("xlsx");
@@ -559,6 +581,7 @@ test("PR49 phân trang tài khoản và mobile", async ({ page }) => {
   await expect(
     page.getByText("Nhân viên trang hai", { exact: true }),
   ).toBeVisible();
+  await expectInsetSelectArrow(page.getByLabel("Cổng của Nhân viên trang hai"));
   await captureEvidence(page, "staff-mobile.png");
   await page.getByLabel("Tìm trên trang nhân viên hiện tại").fill("không có");
   await expect(

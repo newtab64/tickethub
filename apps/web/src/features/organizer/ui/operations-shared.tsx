@@ -16,13 +16,13 @@ export function OperationsSelect({
       <select
         {...props}
         className={cn(
-          "block h-12 w-full min-w-0 appearance-none truncate rounded-full bg-field ps-4 pe-12 text-[15px] text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50 forced-colors:appearance-auto",
+          "block h-12 w-full min-w-0 appearance-none truncate rounded-full bg-field ps-4 pe-14 text-[15px] text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50 forced-colors:appearance-auto",
           className,
         )}
       />
       <ChevronDown
         aria-hidden="true"
-        className="pointer-events-none absolute end-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground forced-colors:hidden"
+        className="pointer-events-none absolute end-6 top-1/2 size-4 -translate-y-1/2 text-muted-foreground forced-colors:hidden"
       />
     </span>
   );
