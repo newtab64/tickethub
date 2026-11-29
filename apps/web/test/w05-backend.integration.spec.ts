@@ -71,7 +71,8 @@ test("PR49 thật: tạo tài khoản/cổng, phân công và khóa qua frontend
   await page.getByRole("button", { name: "Tạo cổng", exact: true }).click();
   await expect(page.getByText("Đã tạo cổng vào.")).toBeVisible();
   const row = page.getByRole("row").filter({ hasText: email });
-  await row.getByRole("combobox").selectOption({ label: gateName });
+  await row.getByRole("combobox").click();
+  await page.getByRole("option", { name: gateName, exact: true }).click();
   await expect(page.getByText("Đã cập nhật phân công sự kiện.")).toBeVisible();
   const headers = { Authorization: `Bearer ${session.accessToken}` };
   const assigned = await request.get(

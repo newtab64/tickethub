@@ -70,7 +70,7 @@ function OperationsContent({ view, initialEventId = "" }: OperationsPageProps) {
       </div>
     );
   return (
-    <div className="bg-checkout-page">
+    <div className="bg-field">
       <div className="mx-auto max-w-4xl space-y-4 px-4 py-8 sm:px-6 sm:py-12">
         <div className="space-y-4">
           <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

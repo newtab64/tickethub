@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "@/features/identity";
 import { Button } from "@/shared/ui/button";
+import { CustomSelect } from "@/shared/ui/custom-select";
 import { Input } from "@/shared/ui/input";
 import {
   Dialog,
@@ -26,7 +27,6 @@ import {
   panelClass,
   sectionTitleClass,
   QueryMessage,
-  OperationsSelect,
   Pagination,
 } from "./operations-shared";
 export function StaffManagement({ eventId }: { eventId: string }) {
@@ -255,10 +255,10 @@ export function StaffManagement({ eventId }: { eventId: string }) {
               {operationsError(update.error || assign.error)}
             </p>
           )}
-          <div className="overflow-x-auto border-t border-border pt-4">
-            <table className="block w-full text-left text-[15px] sm:table">
+          <div className="border-t border-border pt-4">
+            <table className="block w-full text-left text-[15px] md:table">
               <caption className="sr-only">Nhân viên của Ban tổ chức</caption>
-              <thead className="sr-only border-b text-muted-foreground sm:not-sr-only sm:table-header-group">
+              <thead className="sr-only border-b text-muted-foreground md:not-sr-only md:table-header-group">
                 <tr>
                   {[
                     "Nhân viên",
@@ -276,47 +276,48 @@ export function StaffManagement({ eventId }: { eventId: string }) {
                   ))}
                 </tr>
               </thead>
-              <tbody className="block sm:table-row-group">
+              <tbody className="block md:table-row-group">
                 {items?.map((staff) => (
                   <tr
                     key={staff.id}
-                    className="grid min-w-0 grid-cols-2 items-center gap-2 border-b py-3 last:border-0 sm:table-row sm:py-0"
+                    className="grid min-w-0 grid-cols-2 items-center gap-2 border-b py-3 last:border-0 md:table-row md:py-0"
                   >
-                    <td className="col-span-2 min-w-0 sm:py-4 sm:pr-5">
+                    <td className="col-span-2 min-w-0 md:py-4 md:pr-5">
                       <p className="font-semibold">{staff.fullName}</p>
-                      <p className="mt-2 text-[13px] break-all text-muted-foreground sm:break-normal">
+                      <p className="mt-2 text-[13px] wrap-anywhere text-muted-foreground">
                         {staff.email}
                       </p>
                     </td>
-                    <td className="col-span-2 min-w-0 sm:min-w-44 sm:py-3 sm:pr-4">
-                      <p className="mb-2 text-[13px] text-muted-foreground sm:hidden">
+                    <td className="col-span-2 min-w-0 md:min-w-44 md:py-3 md:pr-4">
+                      <p className="mb-2 text-[13px] text-muted-foreground md:hidden">
                         Cổng phân công
                       </p>
-                      <OperationsSelect
-                        aria-label={`Cổng của ${staff.fullName}`}
+                      <CustomSelect
+                        ariaLabel={`Cổng của ${staff.fullName}`}
                         value={staff.gateId || ""}
+                        placeholder="Chưa phân công"
+                        options={[
+                          { value: "", label: "Chưa phân công" },
+                          ...query.data.gates.map((gate) => ({
+                            value: gate.id,
+                            label: gate.name,
+                          })),
+                        ]}
                         disabled={
                           assign.isPending ||
                           update.isPending ||
                           staff.status === "LOCKED"
                         }
-                        onChange={(e) => {
+                        onChange={(gateId) => {
+                          if (gateId === (staff.gateId || "")) return;
                           setNotice("");
-                          assign.mutate({
-                            id: staff.id,
-                            gateId: e.target.value,
-                          });
+                          assign.mutate({ id: staff.id, gateId });
                         }}
-                      >
-                        <option value="">Chưa phân công</option>
-                        {query.data.gates.map((g) => (
-                          <option key={g.id} value={g.id}>
-                            {g.name}
-                          </option>
-                        ))}
-                      </OperationsSelect>
+                        surface
+                        className="w-full [&_[role=listbox]]:min-w-0"
+                      />
                     </td>
-                    <td className="min-w-0 sm:pr-4 sm:whitespace-nowrap">
+                    <td className="min-w-0 md:pr-4 md:whitespace-nowrap">
                       <span
                         className={`text-[13px] ${staff.status === "ACTIVE" ? "text-success" : "text-muted-foreground"}`}
                       >

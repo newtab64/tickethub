@@ -285,14 +285,23 @@ test("PR49 nhân viên: phân trang cổng, gán bằng userId, bỏ phân công
   await page.goto("/organizer/staff");
   await expect(page.getByText("Nhân viên A", { exact: true })).toBeVisible();
   await captureEvidence(page, "staff-management.png");
-  await expectInsetSelectArrow(page.getByLabel("Cổng của Nhân viên A"));
-  await page.getByLabel("Cổng của Nhân viên A").selectOption(secondGate);
+  const gatePicker = page.getByRole("combobox", {
+    name: "Cổng của Nhân viên A",
+  });
+  await gatePicker.click();
+  await expect(
+    page.getByRole("option", { name: "Cổng A", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("option", { name: "Cổng B", exact: true }).click();
   await expect.poll(() => changes.length).toBe(1);
   expect(changes[0]).toEqual({
     path: "assign",
     body: { userId: staffId, gateId: secondGate },
   });
-  await page.getByLabel("Cổng của Nhân viên A").selectOption("");
+  await expect(gatePicker).toBeEnabled();
+  await gatePicker.click();
+  await gatePicker.press("Home");
+  await gatePicker.press("Enter");
   await expect.poll(() => changes.length).toBe(2);
   expect(changes[1].path).toBe("unassign");
   await page
@@ -580,8 +589,15 @@ test("PR49 phân trang tài khoản và mobile", async ({ page }) => {
   await expect(
     page.getByText("Nhân viên trang hai", { exact: true }),
   ).toBeVisible();
-  await expectInsetSelectArrow(page.getByLabel("Cổng của Nhân viên trang hai"));
+  const gatePicker = page.getByRole("combobox", {
+    name: "Cổng của Nhân viên trang hai",
+  });
+  await gatePicker.click();
+  await expect(
+    page.getByRole("option", { name: "Cổng A", exact: true }),
+  ).toBeInViewport();
   await captureEvidence(page, "staff-mobile.png");
+  await gatePicker.press("Escape");
   const eventPicker = page.getByRole("combobox", {
     name: "Sự kiện",
     exact: true,
