@@ -17,6 +17,7 @@ async function captureEvidence(page: Page, file: string) {
     "../../../docs/evidence/w05-fe1",
   );
   await mkdir(folder, { recursive: true });
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.mouse.move(0, 0);
   await page.screenshot({
     path: join(folder, file),
@@ -443,12 +444,13 @@ test("PR49 xuất XLSX nền, khôi phục sau F5, tải bằng Bearer qua endpo
   await page.getByText("Chi tiết doanh thu", { exact: true }).click();
   await expect(page.getByText("66.67%", { exact: true })).toBeVisible();
   await page.getByText("Chi tiết doanh thu", { exact: true }).click();
-  await captureEvidence(page, "revenue-dashboard.png");
   await page.getByText("Bộ lọc báo cáo", { exact: true }).click();
   await page.getByLabel("Từ ngày", { exact: true }).fill("2026-11-01");
   await page.getByLabel("Đến ngày", { exact: true }).fill("2026-11-06");
   await page.getByRole("button", { name: "Áp dụng", exact: true }).click();
   await page.getByText("Xuất báo cáo và lịch sử tệp", { exact: true }).click();
+  await page.getByText("Bộ lọc báo cáo", { exact: true }).click();
+  await captureEvidence(page, "revenue-dashboard.png");
   await expectInsetSelectArrow(
     page.getByLabel("Định dạng báo cáo", { exact: true }),
   );
