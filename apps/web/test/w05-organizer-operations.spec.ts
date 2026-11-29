@@ -360,7 +360,6 @@ test("PR49 bộ lọc strict, tiền dạng chuỗi, hoàn âm không bị gán 
   await page.getByText("Bộ lọc báo cáo", { exact: true }).click();
   await page.getByLabel("Từ ngày", { exact: true }).fill("2026-11-01");
   await page.getByLabel("Đến ngày", { exact: true }).fill("2026-11-06");
-  await expectInsetSelectArrow(page.getByLabel("Sự kiện", { exact: true }));
   await expectInsetSelectArrow(page.getByLabel("Hạng vé", { exact: true }));
   await page.getByLabel("Hạng vé", { exact: true }).selectOption(gateId);
   await page.getByLabel("Mã voucher", { exact: true }).fill(" summer ");
@@ -583,6 +582,23 @@ test("PR49 phân trang tài khoản và mobile", async ({ page }) => {
   ).toBeVisible();
   await expectInsetSelectArrow(page.getByLabel("Cổng của Nhân viên trang hai"));
   await captureEvidence(page, "staff-mobile.png");
+  const eventPicker = page.getByRole("combobox", {
+    name: "Sự kiện",
+    exact: true,
+  });
+  await eventPicker.click();
+  const list = page.getByRole("listbox");
+  await expect(
+    list.getByRole("option", { name: "Sự kiện W05" }),
+  ).toHaveAttribute("aria-selected", "true");
+  await eventPicker.press("ArrowDown");
+  await eventPicker.press("Enter");
+  await expect(eventPicker).toHaveText("Sự kiện thứ hai");
+  await eventPicker.click();
+  await list.getByRole("option", { name: "Sự kiện W05" }).click();
+  await expect(eventPicker).toHaveText("Sự kiện W05");
+  await page.getByRole("button", { name: "Trang sau", exact: true }).click();
+
   await page.getByLabel("Tìm trên trang nhân viên hiện tại").fill("không có");
   await expect(
     page.getByText("Không tìm thấy nhân viên phù hợp trên trang này."),

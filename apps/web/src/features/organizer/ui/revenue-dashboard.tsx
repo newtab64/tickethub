@@ -162,17 +162,11 @@ export function RevenueDashboard({ eventId }: { eventId: string }) {
               <Metric
                 label="Tiền thu sau hoàn"
                 value={vnd(summary.net_revenue)}
-                note="Tiền thực thu trừ hoàn tiền hoàn tất, chưa trừ phí"
               />
-              <Metric
-                label="Tiền thực thu"
-                value={vnd(summary.paid_revenue)}
-                note="Đã phân bổ giảm giá voucher"
-              />
+              <Metric label="Tiền thực thu" value={vnd(summary.paid_revenue)} />
               <Metric
                 label="Tiền đã hoàn"
                 value={vnd(summary.total_refunded_amount)}
-                note="Chỉ các khoản hoàn đã hoàn tất trong kỳ"
               />
             </dl>
             <div className="space-y-4 border-t border-border pt-4">
@@ -214,7 +208,7 @@ export function RevenueDashboard({ eventId }: { eventId: string }) {
               <Metric
                 label="Vé còn hiệu lực"
                 value={number(summary.total_sold_tickets)}
-                note="SOLD và CHECKED_IN, theo ngày thanh toán"
+                note="Vé đã bán và chưa hủy"
               />
               <Metric
                 label="Tỷ lệ check-in"
@@ -233,9 +227,9 @@ export function RevenueDashboard({ eventId }: { eventId: string }) {
             </dl>
             <p className="mb-4 text-[13px] text-muted-foreground">
               Cập nhật {time(summary.refreshed_at)}. Số liệu có thể trễ khoảng 6
-              phút. Tiền thu tính theo ngày thanh toán và tiền hoàn tính theo
-              ngày hoàn tất, theo giờ Việt Nam. Số liệu chưa bao gồm phí nền
-              tảng và phí thanh toán.
+              phút. Tiền thu đã tính giảm giá và được ghi nhận theo ngày thanh
+              toán. Tiền hoàn được ghi nhận theo ngày hoàn tất, theo giờ Việt
+              Nam. Số tiền thu sau hoàn chưa trừ phí.
             </p>
             <div className="overflow-x-auto border-t border-border pt-4">
               <table className="w-full text-[15px] text-left">

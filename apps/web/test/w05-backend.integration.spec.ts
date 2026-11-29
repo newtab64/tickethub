@@ -13,6 +13,7 @@ test.skip(
 );
 let session: { accessToken: string; user: object };
 let eventId: string;
+let eventTitle: string;
 test.beforeAll(async ({ request }) => {
   const login = await request.post(`${API}/auth/login`, {
     data: { email: "organizer@tickethub.vn", password: "Password123!" },
@@ -23,7 +24,9 @@ test.beforeAll(async ({ request }) => {
     headers: { Authorization: `Bearer ${session.accessToken}` },
   });
   expect(events.ok()).toBeTruthy();
-  eventId = (await events.json()).data.items[0].id;
+  const event = (await events.json()).data.items[0];
+  eventId = event.id;
+  eventTitle = event.title;
 });
 test.beforeEach(async ({ page, context }) => {
   await context.addCookies([
@@ -47,7 +50,8 @@ test("PR49 thật: tạo tài khoản/cổng, phân công và khóa qua frontend
   const email = `fe1-live-${suffix}@example.com`;
   const gateName = `FE1 Gate ${suffix}`;
   await page.goto("/organizer/staff");
-  await page.getByLabel("Sự kiện", { exact: true }).selectOption(eventId);
+  await page.getByRole("combobox", { name: "Sự kiện", exact: true }).click();
+  await page.getByRole("option", { name: eventTitle, exact: true }).click();
   await page
     .getByRole("button", { name: "Thêm nhân viên", exact: true })
     .click();
@@ -148,7 +152,8 @@ test("PR49 thật: báo cáo, check-in trực tiếp, CSV/XLSX nền và tải c
     page.getByRole("button", { name: "Tải báo cáo", exact: true }).first(),
   ).toBeEnabled();
   await page.goto("/organizer/gate-monitor");
-  await page.getByLabel("Sự kiện", { exact: true }).selectOption(eventId);
+  await page.getByRole("combobox", { name: "Sự kiện", exact: true }).click();
+  await page.getByRole("option", { name: eventTitle, exact: true }).click();
   await expect(page.getByText("Vé đã vào cổng", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("table", { name: "Lịch sử quét cổng" }),

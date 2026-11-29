@@ -97,17 +97,14 @@ export function GateMonitoring({ eventId }: { eventId: string }) {
               <Metric
                 label="Vé chưa vào cổng"
                 value={number(data.summary.remainingTickets)}
-                note="Vé còn hiệu lực chưa check-in"
               />
               <Metric
                 label="Lượt quét thành công"
                 value={number(data.summary.successfulAttempts)}
-                note="Số lượt quét được chấp nhận"
               />
               <Metric
                 label="Lượt quét bị từ chối"
                 value={number(data.summary.rejectedAttempts)}
-                note="Quét lặp, QR lỗi hoặc không có quyền"
               />
             </dl>
           </>

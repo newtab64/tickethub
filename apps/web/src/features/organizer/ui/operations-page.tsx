@@ -1,18 +1,14 @@
 "use client";
 
 import { useSession } from "@/features/identity";
+import { CustomSelect } from "@/shared/ui/custom-select";
 import { cn } from "@/shared/lib/utils";
 import { QueryProvider } from "@/shared/providers/query-provider";
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { organizerOperationsApi } from "../api/organizer-operations-api";
-import {
-  QueryMessage,
-  Field,
-  OperationsSelect,
-  panelClass,
-} from "./operations-shared";
+import { QueryMessage, panelClass } from "./operations-shared";
 import { StaffManagement } from "./staff-management";
 import { RevenueDashboard } from "./revenue-dashboard";
 import { GateMonitoring } from "./gate-monitoring";
@@ -74,7 +70,7 @@ function OperationsContent({ view, initialEventId = "" }: OperationsPageProps) {
       </div>
     );
   return (
-    <div className="bg-muted">
+    <div className="bg-checkout-page">
       <div className="mx-auto max-w-4xl space-y-4 px-4 py-8 sm:px-6 sm:py-12">
         <div className="space-y-4">
           <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -82,28 +78,27 @@ function OperationsContent({ view, initialEventId = "" }: OperationsPageProps) {
               {title}
             </h1>
             {Boolean(events.data?.length) && (
-              <div className="w-full sm:max-w-72">
-                <Field label="Sự kiện">
-                  <OperationsSelect
-                    aria-label="Sự kiện"
-                    className="bg-background shadow-sm ring-1 ring-control-border"
-                    value={eventId}
-                    onChange={(e) => setSelected(e.target.value)}
-                  >
-                    {!event && <option value="">Chọn sự kiện</option>}
-                    {events.data!.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.title}
-                      </option>
-                    ))}
-                  </OperationsSelect>
-                </Field>
+              <div className="grid w-full min-w-0 gap-2 sm:max-w-xs">
+                <span className="text-[13px] font-semibold">Sự kiện</span>
+                <CustomSelect
+                  ariaLabel="Sự kiện"
+                  placeholder="Chọn sự kiện"
+                  value={eventId}
+                  onChange={setSelected}
+                  options={(events.data ?? []).map(({ id, title }) => ({
+                    value: id,
+                    label: title,
+                  }))}
+                  surface
+                  align="end"
+                  className="w-full [&_[role=listbox]]:min-w-0"
+                />
               </div>
             )}
           </header>
           <nav
             aria-label="Vận hành sự kiện"
-            className="flex items-center gap-4 border-b border-border sm:gap-8"
+            className="flex items-center gap-4 border-b border-control-border/60 sm:gap-8"
           >
             {navigation.map((item) => (
               <Link

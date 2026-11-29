@@ -82,7 +82,7 @@ export function Metric({
 }: {
   label: string;
   value: string;
-  note: string;
+  note?: string;
 }) {
   return (
     <div className="min-w-0 space-y-2">
@@ -92,9 +92,11 @@ export function Metric({
       <dd className="text-[17px] font-semibold wrap-anywhere tabular-nums">
         {value}
       </dd>
-      <dd className="text-[13px] leading-relaxed text-muted-foreground">
-        {note}
-      </dd>
+      {note && (
+        <dd className="text-[13px] leading-relaxed text-muted-foreground">
+          {note}
+        </dd>
+      )}
     </div>
   );
 }
