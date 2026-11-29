@@ -17,7 +17,7 @@ import {
   OperationsDetails,
   QueryMessage,
   Pagination,
-  selectClass,
+  OperationsSelect,
   time,
 } from "./operations-shared";
 const labels: Record<ExportJob["status"], string> = {
@@ -87,16 +87,15 @@ export function ReportExports({
         <div className="flex flex-wrap items-end gap-4">
           <div className="w-40">
             <Field label="Định dạng báo cáo">
-              <select
+              <OperationsSelect
                 aria-label="Định dạng báo cáo"
-                className={selectClass}
                 value={format}
                 disabled={create.isPending}
                 onChange={(e) => setFormat(e.target.value as "csv" | "xlsx")}
               >
                 <option value="csv">CSV</option>
                 <option value="xlsx">Excel (.xlsx)</option>
-              </select>
+              </OperationsSelect>
             </Field>
           </div>
           <Button

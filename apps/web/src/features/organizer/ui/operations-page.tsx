@@ -5,13 +5,12 @@ import { cn } from "@/shared/lib/utils";
 import { QueryProvider } from "@/shared/providers/query-provider";
 import { useState } from "react";
 import Link from "next/link";
-import { ChevronDown } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { organizerOperationsApi } from "../api/organizer-operations-api";
 import {
   QueryMessage,
   Field,
-  selectClass,
+  OperationsSelect,
   panelClass,
 } from "./operations-shared";
 import { StaffManagement } from "./staff-management";
@@ -85,28 +84,19 @@ function OperationsContent({ view, initialEventId = "" }: OperationsPageProps) {
             {Boolean(events.data?.length) && (
               <div className="w-full sm:max-w-72">
                 <Field label="Sự kiện">
-                  <span className="relative block min-w-0">
-                    <select
-                      aria-label="Sự kiện"
-                      className={cn(
-                        selectClass,
-                        "block appearance-none truncate bg-background pr-12 shadow-sm ring-1 ring-control-border forced-colors:appearance-auto",
-                      )}
-                      value={eventId}
-                      onChange={(e) => setSelected(e.target.value)}
-                    >
-                      {!event && <option value="">Chọn sự kiện</option>}
-                      {events.data!.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.title}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown
-                      aria-hidden="true"
-                      className="pointer-events-none absolute end-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground forced-colors:hidden"
-                    />
-                  </span>
+                  <OperationsSelect
+                    aria-label="Sự kiện"
+                    className="bg-background shadow-sm ring-1 ring-control-border"
+                    value={eventId}
+                    onChange={(e) => setSelected(e.target.value)}
+                  >
+                    {!event && <option value="">Chọn sự kiện</option>}
+                    {events.data!.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.title}
+                      </option>
+                    ))}
+                  </OperationsSelect>
                 </Field>
               </div>
             )}

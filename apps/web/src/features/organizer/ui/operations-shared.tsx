@@ -1,14 +1,33 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { operationsError } from "../api/organizer-operations-api";
 import type { PageMeta } from "../domain/operations";
 
-export const selectClass =
-  "h-12 w-full min-w-0 rounded-full bg-field px-4 text-[15px] text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50";
+export function OperationsSelect({
+  className,
+  ...props
+}: ComponentPropsWithoutRef<"select">) {
+  return (
+    <span className="relative block min-w-0">
+      <select
+        {...props}
+        className={cn(
+          "block h-12 w-full min-w-0 appearance-none truncate rounded-full bg-field ps-4 pe-12 text-[15px] text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50 forced-colors:appearance-auto",
+          className,
+        )}
+      />
+      <ChevronDown
+        aria-hidden="true"
+        className="pointer-events-none absolute end-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground forced-colors:hidden"
+      />
+    </span>
+  );
+}
+
 export const panelClass = "min-w-0 rounded-3xl bg-background p-4 sm:p-6";
 export const sectionTitleClass = "text-[17px] font-semibold tracking-tight";
 

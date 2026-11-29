@@ -26,7 +26,7 @@ import {
   panelClass,
   sectionTitleClass,
   QueryMessage,
-  selectClass,
+  OperationsSelect,
   Pagination,
 } from "./operations-shared";
 export function StaffManagement({ eventId }: { eventId: string }) {
@@ -292,9 +292,8 @@ export function StaffManagement({ eventId }: { eventId: string }) {
                       <p className="mb-2 text-[13px] text-muted-foreground sm:hidden">
                         Cổng phân công
                       </p>
-                      <select
+                      <OperationsSelect
                         aria-label={`Cổng của ${staff.fullName}`}
-                        className={selectClass}
                         value={staff.gateId || ""}
                         disabled={
                           assign.isPending ||
@@ -315,7 +314,7 @@ export function StaffManagement({ eventId }: { eventId: string }) {
                             {g.name}
                           </option>
                         ))}
-                      </select>
+                      </OperationsSelect>
                     </td>
                     <td className="min-w-0 sm:pr-4 sm:whitespace-nowrap">
                       <span

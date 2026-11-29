@@ -17,7 +17,7 @@ import {
   panelClass,
   sectionTitleClass,
   QueryMessage,
-  selectClass,
+  OperationsSelect,
   time,
   vnd,
   number,
@@ -77,9 +77,8 @@ export function RevenueDashboard({ eventId }: { eventId: string }) {
               />
             </Field>
             <Field label="Hạng vé">
-              <select
+              <OperationsSelect
                 aria-label="Hạng vé"
-                className={selectClass}
                 disabled={!types.data}
                 value={draft.ticketTypeId || ""}
                 onChange={(e) =>
@@ -92,7 +91,7 @@ export function RevenueDashboard({ eventId }: { eventId: string }) {
                     {type.name}
                   </option>
                 ))}
-              </select>
+              </OperationsSelect>
             </Field>
             <Field label="Mã voucher">
               <Input
