@@ -28,7 +28,8 @@ export function OperationsSelect({
   );
 }
 
-export const panelClass = "min-w-0 rounded-3xl bg-background p-4 sm:p-6";
+export const panelClass =
+  "min-w-0 rounded-3xl bg-background p-4 shadow-sm sm:p-6";
 export const sectionTitleClass = "text-[17px] font-semibold tracking-tight";
 
 export const vnd = (value: number) =>
@@ -109,7 +110,7 @@ export function OperationsDetails({
   children: ReactNode;
 }) {
   return (
-    <details className="group min-w-0 rounded-3xl bg-background">
+    <details className="group min-w-0 rounded-3xl bg-background shadow-sm">
       <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 rounded-3xl px-4 text-[17px] font-semibold hover:bg-accent hover:text-accent-foreground hover:inset-ring-1 hover:inset-ring-accent-foreground/25 focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-4 sm:px-6 [&::-webkit-details-marker]:hidden">
         {title}
         <ChevronDown

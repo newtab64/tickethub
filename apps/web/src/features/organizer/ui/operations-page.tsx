@@ -63,14 +63,14 @@ function OperationsContent({ view, initialEventId = "" }: OperationsPageProps) {
   const title = navigation.find((item) => item.view === view)!.label;
   if (!isLoading && user && user.role !== "ORGANIZER")
     return (
-      <div className="mx-auto max-w-4xl px-4 py-8">
+      <div data-organizer-operations className="mx-auto max-w-4xl px-4 py-8">
         <p role="alert" className={panelClass}>
           Bạn cần đăng nhập bằng tài khoản Ban tổ chức để mở trang này.
         </p>
       </div>
     );
   return (
-    <div className="bg-[color:color-mix(in_srgb,var(--muted),var(--field))]">
+    <div data-organizer-operations>
       <div className="mx-auto max-w-4xl space-y-4 px-4 py-8 sm:px-6 sm:py-12">
         <div className="space-y-4">
           <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

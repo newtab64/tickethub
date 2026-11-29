@@ -57,12 +57,12 @@ export function OrganizerHeader() {
     <header
       className={
         isOperationsPage
-          ? "sticky top-0 z-30 px-4 pt-3 sm:px-6"
+          ? "sticky top-0 z-30 isolate px-4 pt-3 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:-bottom-6 before:-z-10 before:bg-linear-to-b before:from-checkout-page before:via-checkout-page/90 before:to-transparent sm:px-6"
           : "sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-xs"
       }
     >
       <div
-        className={`mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-4 sm:px-6 ${isOperationsPage ? "h-14 rounded-full border border-border bg-background shadow-sm" : "h-16"}`}
+        className={`mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-4 sm:px-6 ${isOperationsPage ? "h-14 rounded-full bg-background/95 shadow-sheet backdrop-blur-md" : "h-16"}`}
       >
         {/* Left: Logo + Organizer Portal Nav */}
         <div className="flex min-w-0 items-center gap-2 sm:gap-6">
