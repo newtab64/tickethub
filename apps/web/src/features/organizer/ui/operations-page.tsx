@@ -5,6 +5,7 @@ import { cn } from "@/shared/lib/utils";
 import { QueryProvider } from "@/shared/providers/query-provider";
 import { useState } from "react";
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { organizerOperationsApi } from "../api/organizer-operations-api";
 import {
@@ -77,29 +78,35 @@ function OperationsContent({ view, initialEventId = "" }: OperationsPageProps) {
     <div className="bg-muted">
       <div className="mx-auto max-w-4xl space-y-4 px-4 py-8 sm:px-6 sm:py-12">
         <div className="space-y-4">
-          <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <h1 className="text-[28px] font-semibold tracking-tight">
               {title}
             </h1>
             {Boolean(events.data?.length) && (
-              <div className="w-full sm:max-w-xs">
+              <div className="w-full sm:max-w-72">
                 <Field label="Sự kiện">
-                  <select
-                    aria-label="Sự kiện"
-                    className={cn(
-                      selectClass,
-                      "bg-background shadow-sm ring-1 ring-control-border",
-                    )}
-                    value={eventId}
-                    onChange={(e) => setSelected(e.target.value)}
-                  >
-                    {!event && <option value="">Chọn sự kiện</option>}
-                    {events.data!.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.title}
-                      </option>
-                    ))}
-                  </select>
+                  <span className="relative block min-w-0">
+                    <select
+                      aria-label="Sự kiện"
+                      className={cn(
+                        selectClass,
+                        "block appearance-none truncate bg-background pr-12 shadow-sm ring-1 ring-control-border forced-colors:appearance-auto",
+                      )}
+                      value={eventId}
+                      onChange={(e) => setSelected(e.target.value)}
+                    >
+                      {!event && <option value="">Chọn sự kiện</option>}
+                      {events.data!.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.title}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown
+                      aria-hidden="true"
+                      className="pointer-events-none absolute end-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground forced-colors:hidden"
+                    />
+                  </span>
                 </Field>
               </div>
             )}
