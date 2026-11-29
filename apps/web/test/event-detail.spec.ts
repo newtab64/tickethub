@@ -97,6 +97,37 @@ test("Điện thoại: tiêu điểm bàn phím không nằm sau thanh mua vé",
   expect(target.y + target.height).toBeLessThanOrEqual(bar.y);
 });
 
+test("Khi cuộn, nội dung mờ dần dưới header; trang chủ giữ nguyên", async ({
+  page,
+}) => {
+  const scrim = () =>
+    page
+      .locator("header")
+      .first()
+      .evaluate((header) => {
+        const style = getComputedStyle(header, "::before");
+        return {
+          image: style.backgroundImage,
+          clicks: style.pointerEvents,
+          // Đáy lớp mờ không được vượt mép trên của thẻ mua vé.
+          bottom:
+            header.getBoundingClientRect().height - parseFloat(style.bottom),
+        };
+      });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/events/${slug}`);
+  await expect.poll(async () => (await scrim()).image).toContain("gradient");
+  expect((await scrim()).clicks).toBe("none");
+  await page.evaluate(() => window.scrollTo(0, 600));
+  const card = (await page.getByRole("complementary").boundingBox())!;
+  expect((await scrim()).bottom).toBeLessThanOrEqual(card.y);
+  await page.goto("/");
+  await expect(
+    page.getByRole("navigation", { name: "Điều hướng chính" }),
+  ).toBeVisible();
+  expect((await scrim()).image).toBe("none");
+});
+
 // Tạo sự kiện một vé đứng rồi giữ hết, chỉ qua API công khai của hệ thống.
 test("Hết vé: không còn lối đặt vé, chữ dài không tràn", async ({
   page,
