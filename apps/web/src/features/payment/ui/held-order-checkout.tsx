@@ -16,13 +16,14 @@ import {
   orderStatusLabel,
   paymentFailureMessage,
 } from "../domain/order-checkout";
+import { HeaderActions } from "@/features/identity";
+import { SiteHeader } from "@/shared/ui/site-header";
 import { FlowShell, FlowError } from "@/shared/ui/flow-shell";
 import { Button } from "@/shared/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogTitle,
 } from "@/shared/ui/dialog";
 import { CheckoutFooter } from "./checkout-footer";
@@ -38,7 +39,7 @@ const scrollToError = (node: HTMLElement | null) =>
 function CheckoutNotice({ children }: { children: ReactNode }) {
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold tracking-tight">Thanh toán</h1>
+      <h1 className="text-[28px] font-semibold tracking-tight">Thanh toán</h1>
       {children}
     </div>
   );
@@ -302,7 +303,7 @@ function Checkout({ orderId }: { orderId: string }) {
       />
       <div
         data-testid="checkout-sheet"
-        className="grid grid-cols-1 rounded-3xl border border-checkout-border bg-background py-2 text-sm shadow-sheet lg:grid-cols-2 lg:grid-rows-[repeat(3,auto)] lg:py-6 short:py-2"
+        className="flex flex-col rounded-3xl bg-background shadow-sheet lg:grid lg:grid-cols-2"
       >
         <OrderSummary order={order} />
         <PaymentPanel
@@ -316,13 +317,19 @@ function Checkout({ orderId }: { orderId: string }) {
             <>
               {paymentError && (
                 // Nút thanh toán trên mobile nằm xa vị trí lỗi.
-                <div ref={scrollToError} className="mb-3 scroll-mb-24">
+                <div
+                  ref={scrollToError}
+                  className="mb-3 scroll-mt-24 scroll-mb-24"
+                >
                   <FlowError error={paymentError} />
                 </div>
               )}
               {cancelError !== null && (
                 // Nút hủy nằm ở đầu trang, lỗi hiện cạnh nút thanh toán.
-                <div ref={scrollToError} className="mb-3 scroll-mb-24">
+                <div
+                  ref={scrollToError}
+                  className="mb-3 scroll-mt-24 scroll-mb-24"
+                >
                   <FlowError error={cancelError} />
                 </div>
               )}
@@ -330,19 +337,21 @@ function Checkout({ orderId }: { orderId: string }) {
           }
         />
       </div>
-      {/* Mép thanh trùng mép các khối trong thẻ: lề trang + viền 1px + đệm khối. */}
+      {/* Nền đen; mép trùng nội dung trong thẻ. Số quá dài thì nút xuống hàng. */}
       <div
         data-testid="mobile-pay-bar"
-        className={`fixed inset-x-[37px] bottom-3 z-30 flex h-14 items-center justify-between gap-3 rounded-full bg-pay-bar pr-2 pl-5 sm:inset-x-[45px] max-[359px]:gap-2 max-[359px]:pl-4 shadow-pay-bar transition-[translate,visibility] lg:hidden ${payButtonVisible ? "invisible translate-y-[140%]" : ""}`}
+        className={`fixed inset-x-9 bottom-3 z-30 mx-auto flex max-w-210 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-4xl bg-foreground py-2 pr-2 pl-6 shadow-sheet transition-[translate,visibility] motion-reduce:transition-none max-[389px]:gap-x-2 max-[389px]:pl-4 sm:inset-x-11 lg:hidden ${payButtonVisible ? "invisible translate-y-[140%]" : ""}`}
       >
-        <p className="flex flex-col text-[11px] leading-[14px] text-pay-bar-muted">
-          Tổng thanh toán
-          <strong className="text-lg leading-[22px] whitespace-nowrap text-white tabular-nums max-[359px]:text-base">
+        <p className="flex flex-col text-[13px] text-background/75">
+          Tổng cộng
+          <strong className="text-[17px] font-semibold whitespace-nowrap text-background tabular-nums max-[389px]:text-[15px]">
             {money(order.finalAmount)}
           </strong>
         </p>
         <Button
-          className="h-10 rounded-full bg-background px-5 font-semibold text-accent-foreground hover:bg-background/90 max-[359px]:px-3"
+          size="lg"
+          // Viền focus trắng mới thấy được trên nền đen.
+          className="focus-visible:ring-background ml-auto max-[389px]:px-4"
           disabled={payDisabled}
           onClick={() => payment.mutate()}
         >
@@ -353,19 +362,18 @@ function Checkout({ orderId }: { orderId: string }) {
         open={leaveRequest !== null}
         onOpenChange={(open) => !open && setLeaveRequest(null)}
       >
-        <DialogContent showCloseButton={false}>
-          <DialogTitle>Hủy giữ chỗ?</DialogTitle>
-          <DialogDescription>
-            Vé đang giữ sẽ được trả lại kho để người khác đặt mua.
-          </DialogDescription>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setLeaveRequest(null)}>
-              Ở lại thanh toán
+        {/* Không có nút X: "Tiếp tục thanh toán" đã làm đúng việc đó. */}
+        <DialogContent showCloseButton={false} className="text-center">
+          <DialogTitle>Hủy giao dịch?</DialogTitle>
+          <DialogDescription>Ghế đang giữ sẽ được trả lại.</DialogDescription>
+          <div className="grid gap-2 pt-2">
+            <Button size="lg" onClick={() => setLeaveRequest(null)}>
+              Tiếp tục thanh toán
             </Button>
-            <Button variant="destructive" onClick={confirmLeave}>
-              Hủy giữ chỗ
+            <Button size="lg" variant="destructive" onClick={confirmLeave}>
+              Hủy giao dịch
             </Button>
-          </DialogFooter>
+          </div>
         </DialogContent>
       </Dialog>
     </>
@@ -396,8 +404,16 @@ function CheckoutRoute() {
 export default function CheckoutPage() {
   return (
     <FlowShell
-      className="bg-checkout-page"
-      mainClassName="pt-3 pb-6 sm:pt-8 short:pt-3.5"
+      // Bóng của header phủ lên nền hàng tiêu đề để không lộ mép.
+      header={
+        <SiteHeader
+          className="relative z-40"
+          actions={<HeaderActions allowLogout={false} />}
+        />
+      }
+      className="flex flex-col bg-checkout-page"
+      // Còn chỗ thì nội dung nằm giữa; chân trang luôn sát đáy.
+      mainClassName="flex w-full max-w-232 flex-1 flex-col justify-center pt-2 pb-6 sm:pt-6 short:pt-3"
       footer={<CheckoutFooter />}
     >
       <Suspense fallback={<CheckoutNotice>Đang tải...</CheckoutNotice>}>
