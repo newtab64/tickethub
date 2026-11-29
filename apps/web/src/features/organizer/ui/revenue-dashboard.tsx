@@ -13,6 +13,7 @@ import {
 import {
   Field,
   Metric,
+  OperationsDetails,
   panelClass,
   sectionTitleClass,
   QueryMessage,
@@ -52,93 +53,89 @@ export function RevenueDashboard({ eventId }: { eventId: string }) {
   const groups = salesGroups(data?.sales || []);
   const maxRevenue = Math.max(1, ...groups.daily.map((day) => day.revenue));
   return (
-    <div className="space-y-4 sm:space-y-5">
-      <form onSubmit={apply} className={`${panelClass} space-y-4`}>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
-          <Field label="Từ ngày">
-            <Input
-              type="date"
-              required
-              className="h-10"
-              value={draft.from}
-              onChange={(e) => setDraft({ ...draft, from: e.target.value })}
-            />
-          </Field>
-          <Field label="Đến ngày">
-            <Input
-              type="date"
-              required
-              className="h-10"
-              value={draft.to}
-              min={draft.from}
-              onChange={(e) => setDraft({ ...draft, to: e.target.value })}
-            />
-          </Field>
-          <Field label="Hạng vé">
-            <select
-              aria-label="Hạng vé"
-              className={selectClass}
-              disabled={!types.data}
-              value={draft.ticketTypeId || ""}
-              onChange={(e) =>
-                setDraft({ ...draft, ticketTypeId: e.target.value })
-              }
-            >
-              <option value="">Tất cả hạng vé</option>
-              {types.data?.map((type) => (
-                <option key={type.id} value={type.id}>
-                  {type.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Mã voucher">
-            <Input
-              className="h-10"
-              maxLength={50}
-              value={draft.voucherCode || ""}
-              onChange={(e) =>
-                setDraft({ ...draft, voucherCode: e.target.value })
-              }
-              placeholder="Tất cả voucher"
-            />
-          </Field>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit">Áp dụng</Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={report.isFetching}
-            onClick={() => void report.refetch()}
-          >
-            Làm mới
-          </Button>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Ngày Việt Nam (UTC+7), bao gồm hai đầu. Tiền thu theo ngày thanh toán;
-          tiền hoàn theo ngày hoàn tất, vì vậy kỳ chỉ có hoàn tiền có thể âm. Số
-          vé theo ngày thanh toán và trạng thái hiện tại.
-        </p>
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        )}
-        {types.error && (
-          <p className="text-xs text-destructive">
-            Chưa tải được danh sách hạng vé.{" "}
-            <button
+    <div className="space-y-4">
+      <OperationsDetails title="Bộ lọc báo cáo">
+        <form onSubmit={apply} className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Từ ngày">
+              <Input
+                type="date"
+                required
+
+                value={draft.from}
+                onChange={(e) => setDraft({ ...draft, from: e.target.value })}
+              />
+            </Field>
+            <Field label="Đến ngày">
+              <Input
+                type="date"
+                required
+
+                value={draft.to}
+                min={draft.from}
+                onChange={(e) => setDraft({ ...draft, to: e.target.value })}
+              />
+            </Field>
+            <Field label="Hạng vé">
+              <select
+                aria-label="Hạng vé"
+                className={selectClass}
+                disabled={!types.data}
+                value={draft.ticketTypeId || ""}
+                onChange={(e) =>
+                  setDraft({ ...draft, ticketTypeId: e.target.value })
+                }
+              >
+                <option value="">Tất cả hạng vé</option>
+                {types.data?.map((type) => (
+                  <option key={type.id} value={type.id}>
+                    {type.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Mã voucher">
+              <Input
+                maxLength={50}
+                value={draft.voucherCode || ""}
+                onChange={(e) =>
+                  setDraft({ ...draft, voucherCode: e.target.value })
+                }
+                placeholder="Tất cả voucher"
+              />
+            </Field>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit">Áp dụng</Button>
+            <Button
               type="button"
-              className="underline"
-              onClick={() => void types.refetch()}
+              variant="link"
+              disabled={report.isFetching}
+              onClick={() => void report.refetch()}
             >
-              Thử lại
-            </button>
-          </p>
-        )}
-      </form>
-      <p className="text-xs text-muted-foreground">
+              Làm mới
+            </Button>
+          </div>
+          {error && (
+            <p role="alert" className="text-[15px] text-destructive">
+              {error}
+            </p>
+          )}
+          {types.error && (
+            <p className="text-[13px] text-destructive">
+              Chưa tải được danh sách hạng vé.{" "}
+              <button
+                type="button"
+                className="underline"
+                onClick={() => void types.refetch()}
+              >
+                Thử lại
+              </button>
+            </p>
+          )}
+        </form>
+      </OperationsDetails>
+      <p className="text-[13px] text-muted-foreground">
         Kỳ báo cáo: {period.from} đến {period.to}
         {period.ticketTypeId
           ? ` · Hạng vé: ${types.data?.find((type) => type.id === period.ticketTypeId)?.name || "Đã chọn"}`
@@ -158,121 +155,128 @@ export function RevenueDashboard({ eventId }: { eventId: string }) {
       )}
       {summary && (
         <>
-          <p className="text-xs text-muted-foreground">
-            Dữ liệu cập nhật: {time(summary.refreshed_at)}. Báo cáo có thể trễ
-            khoảng 6 phút; nút làm mới không ép tính lại dữ liệu tổng hợp.
-          </p>
-          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border lg:grid-cols-3">
-            <Metric
-              label="Tiền thu sau hoàn"
-              value={vnd(summary.net_revenue)}
-              note="Tiền thực thu trừ hoàn tiền hoàn tất, chưa trừ phí"
-            />
-            <Metric
-              label="Tiền thực thu"
-              value={vnd(summary.paid_revenue)}
-              note="Đã phân bổ giảm giá voucher"
-            />
-            <Metric
-              label="Tiền đã hoàn"
-              value={vnd(summary.total_refunded_amount)}
-              note="Chỉ các khoản hoàn đã hoàn tất trong kỳ"
-            />
-            <Metric
-              label="Vé còn hiệu lực"
-              value={number(summary.total_sold_tickets)}
-              note="SOLD và CHECKED_IN, theo ngày thanh toán"
-            />
-            <Metric
-              label="Tỷ lệ check-in"
-              value={`${summary.checkin_percentage.toFixed(2)}%`}
-              note={`${number(summary.total_checked_in_tickets)} vé đã vào cổng trong nhóm vé bán của kỳ`}
-            />
-            <Metric
-              label="Tỷ lệ hủy vé"
-              value={
-                data?.analytics
-                  ? `${data.analytics.cancellationPercentage.toFixed(2)}%`
-                  : "Chưa có dữ liệu"
-              }
-              note={`${number(summary.total_cancelled_tickets)} vé đã hủy trong nhóm vé của kỳ`}
-            />
-          </dl>
-          <p className="text-xs text-muted-foreground">
-            Phí nền tảng, phí cổng thanh toán và số tiền chi trả chưa được cấu
-            hình. Không dùng số liệu này làm số tiền chi trả cuối cùng.
-          </p>
-          <div className={`${panelClass} space-y-5`}>
-            <h2 className={sectionTitleClass}>Tiền thực thu theo ngày</h2>
-            {!groups.daily.length ? (
-              <p className="text-sm text-muted-foreground">
-                Chưa có khoản thu trong khoảng thời gian này.
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {groups.daily.map((day) => (
-                  <div
-                    key={day.date}
-                    className="grid grid-cols-[6rem_1fr] sm:grid-cols-[6rem_1fr_9rem] items-center gap-3 text-xs"
-                  >
-                    <span>{day.date}</span>
+          <section
+            className={`${panelClass} space-y-6`}
+            aria-label="Tổng quan doanh thu"
+          >
+            <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+              <Metric
+                label="Tiền thu sau hoàn"
+                value={vnd(summary.net_revenue)}
+                note="Tiền thực thu trừ hoàn tiền hoàn tất, chưa trừ phí"
+              />
+              <Metric
+                label="Tiền thực thu"
+                value={vnd(summary.paid_revenue)}
+                note="Đã phân bổ giảm giá voucher"
+              />
+              <Metric
+                label="Tiền đã hoàn"
+                value={vnd(summary.total_refunded_amount)}
+                note="Chỉ các khoản hoàn đã hoàn tất trong kỳ"
+              />
+            </dl>
+            <div className="space-y-4 border-t border-border pt-4">
+              <h2 className={sectionTitleClass}>Tiền thực thu theo ngày</h2>
+              {!groups.daily.length ? (
+                <p className="text-[15px] text-muted-foreground">
+                  Chưa có khoản thu trong khoảng thời gian này.
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  {groups.daily.map((day) => (
                     <div
-                      className="h-6 rounded bg-accent overflow-hidden"
-                      aria-hidden="true"
+                      key={day.date}
+                      className="grid grid-cols-[6rem_1fr] sm:grid-cols-[6rem_1fr_9rem] items-center gap-x-4 gap-y-2 text-[13px]"
                     >
+                      <span>{day.date}</span>
                       <div
-                        className="h-full bg-primary rounded"
-                        style={{
-                          width: `${(Math.max(0, day.revenue) / maxRevenue) * 100}%`,
-                        }}
-                      />
+                        className="h-2 overflow-hidden rounded-full bg-fill"
+                        aria-hidden="true"
+                      >
+                        <div
+                          className="h-full rounded-full bg-primary"
+                          style={{
+                            width: `${(Math.max(0, day.revenue) / maxRevenue) * 100}%`,
+                          }}
+                        />
+                      </div>
+                      <span className="col-start-2 sm:col-start-auto tabular-nums sm:text-right">
+                        {vnd(day.revenue)}
+                      </span>
                     </div>
-                    <span className="col-start-2 sm:col-start-auto tabular-nums sm:text-right">
-                      {vnd(day.revenue)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-          <div className={`${panelClass} overflow-x-auto`}>
-            <table className="w-full text-sm text-left">
-              <caption className={`${sectionTitleClass} mb-4 text-left`}>
-                Vé bán theo hạng
-              </caption>
-              <thead className="border-b text-xs text-muted-foreground">
-                <tr>
-                  <th scope="col" className="py-3">
-                    Hạng vé
-                  </th>
-                  <th scope="col" className="text-right py-3">
-                    Vé còn hiệu lực
-                  </th>
-                  <th scope="col" className="text-right py-3">
-                    Tiền thực thu
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {groups.ticketTypes.map((item) => (
-                  <tr key={item.id} className="border-b last:border-0">
-                    <td className="py-4 pr-3">{item.name}</td>
-                    <td className="py-4 text-right tabular-nums">
-                      {number(item.sold)}
-                    </td>
-                    <td className="py-4 text-right tabular-nums">
-                      {vnd(item.revenue)}
-                    </td>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+          <OperationsDetails title="Chi tiết doanh thu">
+            <dl className="mb-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
+              <Metric
+                label="Vé còn hiệu lực"
+                value={number(summary.total_sold_tickets)}
+                note="SOLD và CHECKED_IN, theo ngày thanh toán"
+              />
+              <Metric
+                label="Tỷ lệ check-in"
+                value={`${summary.checkin_percentage.toFixed(2)}%`}
+                note={`${number(summary.total_checked_in_tickets)} vé đã vào cổng trong nhóm vé bán của kỳ`}
+              />
+              <Metric
+                label="Tỷ lệ hủy vé"
+                value={
+                  data?.analytics
+                    ? `${data.analytics.cancellationPercentage.toFixed(2)}%`
+                    : "Chưa có dữ liệu"
+                }
+                note={`${number(summary.total_cancelled_tickets)} vé đã hủy trong nhóm vé của kỳ`}
+              />
+            </dl>
+            <p className="mb-4 text-[13px] text-muted-foreground">
+              Cập nhật {time(summary.refreshed_at)}. Số liệu có thể trễ khoảng 6
+              phút. Tiền thu tính theo ngày thanh toán và tiền hoàn tính theo
+              ngày hoàn tất, theo giờ Việt Nam. Số liệu chưa bao gồm phí nền
+              tảng và phí thanh toán.
+            </p>
+            <div className="overflow-x-auto border-t border-border pt-4">
+              <table className="w-full text-[15px] text-left">
+                <caption className={`${sectionTitleClass} mb-4 text-left`}>
+                  Vé bán theo hạng
+                </caption>
+                <thead className="border-b text-[13px] text-muted-foreground">
+                  <tr>
+                    <th scope="col" className="py-3">
+                      Hạng vé
+                    </th>
+                    <th scope="col" className="text-right py-3">
+                      Vé còn hiệu lực
+                    </th>
+                    <th scope="col" className="text-right py-3">
+                      Tiền thực thu
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-            {!groups.ticketTypes.length && (
-              <p className="text-sm text-muted-foreground py-6">
-                Chưa có doanh số theo hạng vé trong kỳ.
-              </p>
-            )}
-          </div>
+                </thead>
+                <tbody>
+                  {groups.ticketTypes.map((item) => (
+                    <tr key={item.id} className="border-b last:border-0">
+                      <td className="py-4 pr-3">{item.name}</td>
+                      <td className="py-4 text-right tabular-nums">
+                        {number(item.sold)}
+                      </td>
+                      <td className="py-4 text-right tabular-nums">
+                        {vnd(item.revenue)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {!groups.ticketTypes.length && (
+                <p className="text-[15px] text-muted-foreground py-6">
+                  Chưa có doanh số theo hạng vé trong kỳ.
+                </p>
+              )}
+            </div>
+          </OperationsDetails>
         </>
       )}
       <ReportExports

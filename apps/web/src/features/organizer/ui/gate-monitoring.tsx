@@ -6,6 +6,7 @@ import { Button } from "@/shared/ui/button";
 import { organizerOperationsApi as api } from "../api/organizer-operations-api";
 import {
   Metric,
+  OperationsDetails,
   panelClass,
   sectionTitleClass,
   QueryMessage,
@@ -40,95 +41,102 @@ export function GateMonitoring({ eventId }: { eventId: string }) {
     data?.gates.find((g) => g.gateId === id)?.gateName ||
     (id ? `Cổng ${id.slice(0, 8)}` : "Chưa xác định cổng");
   return (
-    <div className="space-y-4 sm:space-y-5">
-      <div
-        className={`${panelClass} flex flex-wrap items-center justify-between gap-4`}
+    <div className="space-y-4">
+      <section
+        className={`${panelClass} space-y-4`}
+        aria-label="Tổng quan vào cổng"
       >
-        <div>
-          <h2 className="font-semibold">Theo dõi vào cổng</h2>
-          <p role="status" className="text-sm text-muted-foreground mt-1">
-            {query.error || history.error
-              ? "Mất kết nối cập nhật. Dữ liệu bên dưới có thể đã cũ."
-              : live
-                ? "Tự động cập nhật mỗi 5 giây khi đang mở trang"
-                : "Đã tạm dừng cập nhật"}
-          </p>
-          {data && (
-            <p className="text-xs text-muted-foreground mt-2">
-              Lần cập nhật dữ liệu trực tiếp: {time(data.generatedAt)}
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className={sectionTitleClass}>Theo dõi vào cổng</h2>
+            <p role="status" className="text-[15px] text-muted-foreground mt-1">
+              {query.error || history.error
+                ? "Mất kết nối cập nhật. Dữ liệu bên dưới có thể đã cũ."
+                : live
+                  ? "Tự động cập nhật mỗi 5 giây khi đang mở trang"
+                  : "Đã tạm dừng cập nhật"}
             </p>
-          )}
+            {data && (
+              <p className="text-[13px] text-muted-foreground mt-2">
+                Lần cập nhật dữ liệu trực tiếp: {time(data.generatedAt)}
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="link"
+              aria-pressed={live}
+              onClick={() => setLive(!live)}
+            >
+              {live ? "Tạm dừng" : "Tiếp tục"}
+            </Button>
+            <Button
+              disabled={query.isFetching || history.isFetching}
+              onClick={() => {
+                void query.refetch();
+                void history.refetch();
+              }}
+            >
+              Làm mới
+            </Button>
+          </div>
         </div>
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            aria-pressed={live}
-            onClick={() => setLive(!live)}
-          >
-            {live ? "Tạm dừng" : "Tiếp tục"}
-          </Button>
-          <Button
-            disabled={query.isFetching || history.isFetching}
-            onClick={() => {
-              void query.refetch();
-              void history.refetch();
-            }}
-          >
-            Làm mới
-          </Button>
-        </div>
-      </div>
-      <QueryMessage
-        loading={query.isPending}
-        error={query.error}
-        retry={() => void query.refetch()}
-      />
+        <QueryMessage
+          loading={query.isPending}
+          error={data ? null : query.error}
+          retry={() => void query.refetch()}
+        />
+        {data && (
+          <>
+            <dl className="grid grid-cols-2 gap-4 border-t border-border pt-4 sm:grid-cols-4">
+              <Metric
+                label="Vé đã vào cổng"
+                value={number(data.summary.checkedInTickets)}
+                note={`${data.summary.checkinPercentage.toFixed(2)}% / ${number(data.summary.validTickets)} vé còn hiệu lực`}
+              />
+              <Metric
+                label="Vé chưa vào cổng"
+                value={number(data.summary.remainingTickets)}
+                note="Vé còn hiệu lực chưa check-in"
+              />
+              <Metric
+                label="Lượt quét thành công"
+                value={number(data.summary.successfulAttempts)}
+                note="Số lượt quét được chấp nhận"
+              />
+              <Metric
+                label="Lượt quét bị từ chối"
+                value={number(data.summary.rejectedAttempts)}
+                note="Quét lặp, QR lỗi hoặc không có quyền"
+              />
+            </dl>
+          </>
+        )}
+      </section>
       {data && (
-        <>
-          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border lg:grid-cols-4">
-            <Metric
-              label="Vé đã vào cổng"
-              value={number(data.summary.checkedInTickets)}
-              note={`${data.summary.checkinPercentage.toFixed(2)}% / ${number(data.summary.validTickets)} vé còn hiệu lực`}
-            />
-            <Metric
-              label="Vé chưa vào cổng"
-              value={number(data.summary.remainingTickets)}
-              note="Vé còn hiệu lực chưa check-in"
-            />
-            <Metric
-              label="Lượt quét thành công"
-              value={number(data.summary.successfulAttempts)}
-              note="Số lượt quét được chấp nhận"
-            />
-            <Metric
-              label="Lượt quét bị từ chối"
-              value={number(data.summary.rejectedAttempts)}
-              note="Quét lặp, QR lỗi hoặc không có quyền"
-            />
-          </dl>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <OperationsDetails title="Chi tiết theo cổng">
+          <div className="divide-y divide-border">
             {data.gates.map((gate, i) => (
               <div
                 key={gate.gateId || `unknown-${i}`}
-                className={`${panelClass} space-y-2`}
+                className="grid gap-2 py-4 sm:grid-cols-2"
               >
                 <h3 className="font-semibold">
                   {gate.gateName || "Chưa xác định cổng"}
                 </h3>
-                <p className="text-2xl font-bold tabular-nums">
+                <p className="text-[28px] font-semibold tabular-nums">
                   {number(gate.checkedInTickets)}{" "}
-                  <span className="text-xs font-normal">vé đã vào</span>
+                  <span className="text-[13px] font-normal">vé đã vào</span>
                 </p>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-[13px] text-muted-foreground">
                   {gate.activeAssignedStaff} nhân viên hoạt động được phân công
                 </p>
-                <p className="text-xs">
+                <p className="text-[13px]">
                   {gate.successfulAttempts} lượt thành công ·{" "}
                   {gate.rejectedAttempts} lượt bị từ chối
                 </p>
                 {gate.lastScanAt && (
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-[13px] text-muted-foreground">
                     Lượt gần nhất: {time(gate.lastScanAt)}
                   </p>
                 )}
@@ -136,13 +144,15 @@ export function GateMonitoring({ eventId }: { eventId: string }) {
             ))}
           </div>
           {!data.gates.length && (
-            <p className={panelClass}>Chưa có cổng vào cho sự kiện này.</p>
+            <p className="py-4 text-[13px] text-muted-foreground">
+              Chưa có cổng vào cho sự kiện này.
+            </p>
           )}
-          <div className={`${panelClass} overflow-x-auto`}>
+          <div className="overflow-x-auto border-t border-border pt-4">
             <h2 className={`${sectionTitleClass} mb-4`}>
               Lưu lượng 24 giờ gần nhất
             </h2>
-            <table className="w-full text-sm text-left">
+            <table className="w-full text-[15px] text-left">
               <thead>
                 <tr>
                   <th scope="col" className="pb-3">
@@ -163,12 +173,12 @@ export function GateMonitoring({ eventId }: { eventId: string }) {
               </tbody>
             </table>
             {!data.timelineLast24Hours.length && (
-              <p className="text-sm text-muted-foreground py-5">
+              <p className="text-[15px] text-muted-foreground py-5">
                 Chưa có lượt quét trong 24 giờ gần nhất.
               </p>
             )}
           </div>
-        </>
+        </OperationsDetails>
       )}
       <QueryMessage
         loading={history.isPending}
@@ -177,11 +187,11 @@ export function GateMonitoring({ eventId }: { eventId: string }) {
       />
       {history.data && (
         <div className={`${panelClass} overflow-x-auto`}>
-          <table className="w-full text-left text-sm">
+          <table className="w-full text-left text-[15px]">
             <caption className={`${sectionTitleClass} mb-4 text-left`}>
               Lịch sử quét cổng
             </caption>
-            <thead className="border-b text-xs text-muted-foreground">
+            <thead className="border-b text-[13px] text-muted-foreground">
               <tr>
                 {[
                   "Thời gian",
@@ -225,7 +235,7 @@ export function GateMonitoring({ eventId }: { eventId: string }) {
                     </span>
                     {scan.errorCode &&
                       scan.errorCode !== "TICKET_ALREADY_USED" && (
-                        <p className="text-xs">{scan.errorCode}</p>
+                        <p className="text-[13px]">{scan.errorCode}</p>
                       )}
                   </td>
                 </tr>
@@ -233,7 +243,7 @@ export function GateMonitoring({ eventId }: { eventId: string }) {
             </tbody>
           </table>
           {!history.data.data.length && (
-            <p className="py-6 text-sm text-muted-foreground">
+            <p className="py-6 text-[15px] text-muted-foreground">
               Chưa ghi nhận lượt quét.
             </p>
           )}

@@ -89,7 +89,7 @@ export function OrganizerHeader() {
             </Link>
             <Link
               href="/organizer/dashboard"
-              className={`rounded-md px-2 py-2 text-xs hover:bg-secondary sm:text-sm ${isOperationsPage ? "hidden sm:inline-flex" : ""}`}
+              className={`rounded-md px-2 py-2 text-xs hover:bg-secondary sm:text-sm ${isOperationsPage ? "hidden" : ""}`}
               aria-current={
                 pathname === "/organizer/dashboard" ? "page" : undefined
               }
@@ -195,8 +195,7 @@ export function OrganizerHeader() {
             )}
           </div>
 
-          {/* Exactly one primary CTA in the header (hidden on create page) */}
-          {!isCreatePage && (
+          {!isCreatePage && !isOperationsPage && (
             <Link
               href="/organizer/events/new"
               className="inline-flex items-center justify-center gap-1.5 h-9 sm:h-10 px-3 sm:px-4 rounded-md bg-primary hover:bg-primary/90 text-primary-foreground text-xs sm:text-sm font-semibold shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 shrink-0"

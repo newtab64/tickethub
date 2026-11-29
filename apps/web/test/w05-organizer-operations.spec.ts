@@ -17,6 +17,7 @@ async function captureEvidence(page: Page, file: string) {
     "../../../docs/evidence/w05-fe1",
   );
   await mkdir(folder, { recursive: true });
+  await page.mouse.move(0, 0);
   await page.screenshot({
     path: join(folder, file),
     fullPage: true,
@@ -336,8 +337,10 @@ test("PR49 bộ lọc strict, tiền dạng chuỗi, hoàn âm không bị gán 
     });
   });
   await page.goto(`/organizer/events/${eventId}/stats`);
+  await page.getByText("Chi tiết doanh thu", { exact: true }).click();
   await expect(page.getByText("66.67%", { exact: true })).toBeVisible();
   await expect(page.getByText(/-500\.000/)).toBeVisible();
+  await page.getByText("Bộ lọc báo cáo", { exact: true }).click();
   await page.getByLabel("Từ ngày", { exact: true }).fill("2026-11-01");
   await page.getByLabel("Đến ngày", { exact: true }).fill("2026-11-06");
   await page.getByLabel("Hạng vé", { exact: true }).selectOption(gateId);
@@ -406,11 +409,15 @@ test("PR49 xuất XLSX nền, khôi phục sau F5, tải bằng Bearer qua endpo
     });
   });
   await page.goto("/organizer/dashboard");
+  await page.getByText("Chi tiết doanh thu", { exact: true }).click();
   await expect(page.getByText("66.67%", { exact: true })).toBeVisible();
+  await page.getByText("Chi tiết doanh thu", { exact: true }).click();
   await captureEvidence(page, "revenue-dashboard.png");
+  await page.getByText("Bộ lọc báo cáo", { exact: true }).click();
   await page.getByLabel("Từ ngày", { exact: true }).fill("2026-11-01");
   await page.getByLabel("Đến ngày", { exact: true }).fill("2026-11-06");
   await page.getByRole("button", { name: "Áp dụng", exact: true }).click();
+  await page.getByText("Xuất báo cáo và lịch sử tệp", { exact: true }).click();
   await page
     .getByLabel("Định dạng báo cáo", { exact: true })
     .selectOption("xlsx");
@@ -422,6 +429,7 @@ test("PR49 xuất XLSX nền, khôi phục sau F5, tải bằng Bearer qua endpo
     format: "xlsx",
   });
   await page.reload();
+  await page.getByText("Xuất báo cáo và lịch sử tệp", { exact: true }).click();
   await expect(page.getByText("Đang tạo tệp", { exact: true })).toBeVisible();
   complete = true;
   await expect(
@@ -526,7 +534,10 @@ test("PR49 giám sát gồm cả lượt từ chối, tự poll và cảnh báo 
   await expect(
     page.getByText("Mất kết nối cập nhật. Dữ liệu bên dưới có thể đã cũ."),
   ).toBeVisible();
-  await expect(page.getByText("Cổng A", { exact: true }).first()).toBeVisible();
+  await page.getByText("Chi tiết theo cổng", { exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Cổng A", exact: true }),
+  ).toBeVisible();
 });
 test("PR49 phân trang tài khoản và mobile", async ({ page }) => {
   await staffFixture(page);
@@ -604,6 +615,7 @@ test("PR49 job EXPIRED và lỗi 410 không tải tệp giả", async ({ page })
     r.fulfill({ status: 410, json: { message: "EXPORT_EXPIRED" } }),
   );
   await page.goto("/organizer/dashboard");
+  await page.getByText("Xuất báo cáo và lịch sử tệp", { exact: true }).click();
   await page.getByRole("button", { name: "Tải báo cáo", exact: true }).click();
   await expect(
     page.getByText("Tệp báo cáo đã hết hạn. Vui lòng tạo báo cáo mới."),
@@ -654,6 +666,7 @@ test("PR49 tải tệp refresh token một lần khi 401", async ({ page }) => {
     return r.fulfill({ body: "protected-by-refresh", contentType: "text/csv" });
   });
   await page.goto("/organizer/dashboard");
+  await page.getByText("Xuất báo cáo và lịch sử tệp", { exact: true }).click();
   const pending = page.waitForEvent("download");
   await page.getByRole("button", { name: "Tải báo cáo", exact: true }).click();
   await pending;

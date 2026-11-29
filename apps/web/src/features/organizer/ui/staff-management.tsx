@@ -119,31 +119,33 @@ export function StaffManagement({ eventId }: { eventId: string }) {
       .includes(search.trim().toLocaleLowerCase("vi")),
   );
   return (
-    <div className="space-y-4 sm:space-y-5">
+    <div className="space-y-4">
       <QueryMessage
         loading={query.isPending}
         error={query.error}
         retry={() => void query.refetch()}
       />
       {query.data && (
-        <>
-          <div
-            className={`${panelClass} flex flex-wrap items-end justify-between gap-3`}
-          >
+        <section
+          className={`${panelClass} space-y-4`}
+          aria-label="Quản lý nhân viên"
+        >
+          <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="w-full sm:w-80">
               <Field label="Tìm trên trang nhân viên hiện tại">
                 <Input
-                  className="h-10"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Tên hoặc email"
                 />
               </Field>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
-                variant="outline"
+                variant="link"
+                className="px-2"
                 onClick={() => {
+                  setFormOpen(false);
                   setGateOpen(!gateOpen);
                   setValidation("");
                   gate.reset();
@@ -152,7 +154,9 @@ export function StaffManagement({ eventId }: { eventId: string }) {
                 Thêm cổng
               </Button>
               <Button
+                variant={formOpen || gateOpen ? "link" : "default"}
                 onClick={() => {
+                  setGateOpen(false);
                   setFormOpen(!formOpen);
                   setValidation("");
                   create.reset();
@@ -162,22 +166,21 @@ export function StaffManagement({ eventId }: { eventId: string }) {
               </Button>
             </div>
           </div>
-          <p className="text-xs text-muted-foreground">
-            Khóa tài khoản sẽ dừng quyền soát vé ở tất cả sự kiện được phân
-            công.
-          </p>
           {!query.data.gates.length && (
-            <p role="status" className={panelClass}>
+            <p role="status" className="text-[13px] text-muted-foreground">
               Sự kiện chưa có cổng vào. Tạo cổng trước khi phân công nhân viên.
             </p>
           )}
           {notice && (
-            <p role="status" className="text-sm text-primary">
+            <p role="status" className="text-[15px] text-primary">
               {notice}
             </p>
           )}
           {formOpen && (
-            <form onSubmit={submit} className={`${panelClass} space-y-5`}>
+            <form
+              onSubmit={submit}
+              className="space-y-4 border-y border-border py-4"
+            >
               <h2 className={sectionTitleClass}>Tạo tài khoản soát vé</h2>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Họ tên">
@@ -211,12 +214,12 @@ export function StaffManagement({ eventId }: { eventId: string }) {
                   <Input name="phone" type="tel" maxLength={20} />
                 </Field>
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-[13px] text-muted-foreground">
                 Mật khẩu ít nhất 12 ký tự. Chuyển thông tin đăng nhập qua kênh
                 riêng an toàn.
               </p>
               {(validation || create.error) && (
-                <p role="alert" className="text-sm text-destructive">
+                <p role="alert" className="text-[15px] text-destructive">
                   {validation || operationsError(create.error)}
                 </p>
               )}
@@ -226,7 +229,10 @@ export function StaffManagement({ eventId }: { eventId: string }) {
             </form>
           )}
           {gateOpen && (
-            <form className={`${panelClass} space-y-4`} onSubmit={submitGate}>
+            <form
+              className="space-y-4 border-y border-border py-4"
+              onSubmit={submitGate}
+            >
               <h2 className={sectionTitleClass}>Tạo cổng vào</h2>
               <Field label="Tên cổng">
                 <Input name="name" required maxLength={100} />
@@ -235,7 +241,7 @@ export function StaffManagement({ eventId }: { eventId: string }) {
                 <Input name="locationDesc" maxLength={255} />
               </Field>
               {(validation || gate.error) && (
-                <p role="alert" className="text-destructive text-sm">
+                <p role="alert" className="text-destructive text-[15px]">
                   {validation || operationsError(gate.error)}
                 </p>
               )}
@@ -245,17 +251,13 @@ export function StaffManagement({ eventId }: { eventId: string }) {
             </form>
           )}
           {(update.error || assign.error) && (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className="text-[15px] text-destructive">
               {operationsError(update.error || assign.error)}
             </p>
           )}
-          <div className={`${panelClass} overflow-x-auto`}>
-            <table className="block w-full text-left text-sm sm:table">
-              <caption
-                className={`${sectionTitleClass} mb-3 block text-left sm:mb-5 sm:table-caption`}
-              >
-                Nhân viên của Ban tổ chức
-              </caption>
+          <div className="overflow-x-auto border-t border-border pt-4">
+            <table className="block w-full text-left text-[15px] sm:table">
+              <caption className="sr-only">Nhân viên của Ban tổ chức</caption>
               <thead className="sr-only border-b text-muted-foreground sm:not-sr-only sm:table-header-group">
                 <tr>
                   {[
@@ -267,7 +269,7 @@ export function StaffManagement({ eventId }: { eventId: string }) {
                     <th
                       key={text}
                       scope="col"
-                      className="pb-3 pr-4 font-medium"
+                      className="pb-3 pr-4 font-semibold"
                     >
                       {text}
                     </th>
@@ -281,13 +283,13 @@ export function StaffManagement({ eventId }: { eventId: string }) {
                     className="grid min-w-0 grid-cols-2 items-center gap-2 border-b py-3 last:border-0 sm:table-row sm:py-0"
                   >
                     <td className="col-span-2 min-w-0 sm:py-4 sm:pr-5">
-                      <p className="font-medium">{staff.fullName}</p>
-                      <p className="mt-1 text-xs break-all text-muted-foreground sm:break-normal">
+                      <p className="font-semibold">{staff.fullName}</p>
+                      <p className="mt-2 text-[13px] break-all text-muted-foreground sm:break-normal">
                         {staff.email}
                       </p>
                     </td>
                     <td className="col-span-2 min-w-0 sm:min-w-44 sm:py-3 sm:pr-4">
-                      <p className="mb-1 text-xs text-muted-foreground sm:hidden">
+                      <p className="mb-2 text-[13px] text-muted-foreground sm:hidden">
                         Cổng phân công
                       </p>
                       <select
@@ -317,7 +319,7 @@ export function StaffManagement({ eventId }: { eventId: string }) {
                     </td>
                     <td className="min-w-0 sm:pr-4 sm:whitespace-nowrap">
                       <span
-                        className={`rounded-full px-2.5 py-1 text-xs ${staff.status === "ACTIVE" ? "bg-accent text-accent-foreground" : "bg-secondary text-muted-foreground"}`}
+                        className={`text-[13px] ${staff.status === "ACTIVE" ? "text-success" : "text-muted-foreground"}`}
                       >
                         {staff.status === "ACTIVE"
                           ? "Đang hoạt động"
@@ -326,7 +328,7 @@ export function StaffManagement({ eventId }: { eventId: string }) {
                     </td>
                     <td className="justify-self-end">
                       <Button
-                        variant="outline"
+                        variant="link"
                         disabled={update.isPending}
                         onClick={() => {
                           update.reset();
@@ -343,7 +345,7 @@ export function StaffManagement({ eventId }: { eventId: string }) {
               </tbody>
             </table>
             {!items?.length && (
-              <p className="py-8 text-sm text-muted-foreground">
+              <p className="py-8 text-[15px] text-muted-foreground">
                 {search
                   ? "Không tìm thấy nhân viên phù hợp trên trang này."
                   : "Chưa có nhân viên trên trang này."}
@@ -376,7 +378,7 @@ export function StaffManagement({ eventId }: { eventId: string }) {
               <DialogFooter>
                 <Button
                   autoFocus
-                  variant="outline"
+                  variant="link"
                   disabled={update.isPending}
                   onClick={() => setConfirmation(null)}
                 >
@@ -399,13 +401,13 @@ export function StaffManagement({ eventId }: { eventId: string }) {
                 </Button>
               </DialogFooter>
               {update.error && (
-                <p role="alert" className="text-sm text-destructive">
+                <p role="alert" className="text-[15px] text-destructive">
                   {operationsError(update.error)}
                 </p>
               )}
             </DialogContent>
           </Dialog>
-        </>
+        </section>
       )}
     </div>
   );

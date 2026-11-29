@@ -108,6 +108,7 @@ test("PR49 thật: báo cáo, check-in trực tiếp, CSV/XLSX nền và tải c
   await expect(
     page.getByRole("heading", { name: "Tiền thực thu theo ngày" }),
   ).toBeVisible();
+  await page.getByText("Xuất báo cáo và lịch sử tệp", { exact: true }).click();
   for (const format of ["csv", "xlsx"]) {
     await page
       .getByLabel("Định dạng báo cáo", { exact: true })
@@ -139,6 +140,7 @@ test("PR49 thật: báo cáo, check-in trực tiếp, CSV/XLSX nền và tải c
     else expect(bytes.toString("utf8")).toContain(",");
   }
   await page.reload();
+  await page.getByText("Xuất báo cáo và lịch sử tệp", { exact: true }).click();
   await expect(
     page.getByRole("table", { name: "Lịch sử xuất báo cáo" }),
   ).toBeVisible();

@@ -1,16 +1,16 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { operationsError } from "../api/organizer-operations-api";
 import type { PageMeta } from "../domain/operations";
 
 export const selectClass =
-  "h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50";
-export const panelClass =
-  "min-w-0 rounded-xl border border-border bg-card p-4 text-card-foreground sm:p-6";
-export const sectionTitleClass = "text-base font-semibold tracking-tight";
+  "h-12 w-full min-w-0 rounded-full bg-field px-4 text-[15px] text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50";
+export const panelClass = "min-w-0 rounded-3xl bg-background p-4 sm:p-6";
+export const sectionTitleClass = "text-[17px] font-semibold tracking-tight";
 
 export const vnd = (value: number) =>
   new Intl.NumberFormat("vi-VN", {
@@ -40,18 +40,15 @@ export function QueryMessage({
     return (
       <p
         role="status"
-        className={`${panelClass} text-sm text-muted-foreground`}
+        className={`${panelClass} text-[15px] text-muted-foreground`}
       >
         Đang tải dữ liệu...
       </p>
     );
   if (!error) return null;
   return (
-    <div
-      role="alert"
-      className={cn(panelClass, "space-y-3 border-destructive/40")}
-    >
-      <p className="text-sm text-destructive">{operationsError(error)}</p>
+    <div role="alert" className={cn(panelClass, "space-y-4")}>
+      <p className="text-[15px] text-destructive">{operationsError(error)}</p>
       <Button variant="outline" onClick={retry}>
         Thử lại
       </Button>
@@ -69,15 +66,38 @@ export function Metric({
   note: string;
 }) {
   return (
-    <div className="min-w-0 bg-card p-4 sm:p-5">
-      <dt className="text-xs font-semibold text-muted-foreground">{label}</dt>
-      <dd className="mt-1.5 text-xl font-bold tracking-tight wrap-anywhere tabular-nums sm:text-2xl">
+    <div className="min-w-0 space-y-2">
+      <dt className="text-[13px] font-semibold text-muted-foreground">
+        {label}
+      </dt>
+      <dd className="text-[17px] font-semibold wrap-anywhere tabular-nums">
         {value}
       </dd>
-      <dd className="mt-1 text-xs leading-relaxed text-muted-foreground">
+      <dd className="text-[13px] leading-relaxed text-muted-foreground">
         {note}
       </dd>
     </div>
+  );
+}
+
+export function OperationsDetails({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <details className="group min-w-0 rounded-3xl bg-background">
+      <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 rounded-3xl px-4 text-[17px] font-semibold hover:bg-muted focus-visible:-outline-offset-4 sm:px-6 [&::-webkit-details-marker]:hidden">
+        {title}
+        <ChevronDown
+          aria-hidden="true"
+          className="size-5 shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+        />
+      </summary>
+      <div className="min-w-0 px-4 pb-4 sm:px-6 sm:pb-6">{children}</div>
+    </details>
   );
 }
 
@@ -89,7 +109,7 @@ export function Field({
   children: ReactNode;
 }) {
   return (
-    <label className="grid min-w-0 gap-1.5 text-sm font-medium">
+    <label className="grid min-w-0 gap-2 text-[13px] font-semibold">
       {label}
       {children}
     </label>
@@ -105,13 +125,16 @@ export function Pagination({
   busy: boolean;
   onPage: (page: number) => void;
 }) {
+  if (meta.page === 1 && !meta.hasMore) return null;
+
   return (
     <nav
       aria-label="Phân trang"
-      className="mt-5 flex items-center justify-between gap-3 text-sm"
+      className="mt-4 flex flex-wrap items-center justify-between gap-x-2 text-[13px]"
     >
       <Button
-        variant="outline"
+        variant="link"
+        className="px-2"
         disabled={busy || meta.page <= 1}
         onClick={() => onPage(meta.page - 1)}
       >
@@ -119,7 +142,8 @@ export function Pagination({
       </Button>
       <span>Trang {meta.page}</span>
       <Button
-        variant="outline"
+        variant="link"
+        className="px-2"
         disabled={busy || !meta.hasMore}
         onClick={() => onPage(meta.page + 1)}
       >

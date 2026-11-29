@@ -102,28 +102,17 @@ pnpm --filter @tickethub/web test
 
 Cloud có Chromium hệ thống thì thêm `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium` trước lệnh test. Máy cá nhân đã cài browser bằng Playwright không cần biến này.
 
-## Cách chạy và kiểm tra với backend PR49
+## Cách chạy và kiểm tra với backend W05
 
-Cần PostgreSQL/Redis, backend PR49 đã migrate/seed và report worker. Trong môi trường cloud đã kiểm tra bằng bản mã PR49 tách ở `/tmp/tickethub-pr49-runtime`, DB riêng `tickethub_pr49_test`, Redis DB 2, API 4001. Không thay checkout backend hiện có của nhánh FE.
-
-Có thể chuẩn bị bản backend ở thư mục riêng mà không merge vào nhánh frontend:
-
-```bash
-# Tại repo FE
-mkdir -p ../tickethub-be2-w05
-git fetch https://github.com/newtab64/tickethub.git refs/pull/49/head:refs/remotes/upstream/pr-49
-git archive refs/remotes/upstream/pr-49 | tar -x -C ../tickethub-be2-w05
-```
-
-Chỉ dùng thư mục đích mới/rỗng; chạy pnpm install frozen trong bản backend. Khởi động PostgreSQL/Redis bằng Docker Compose của repo FE; tạo DB test riêng chưa tồn tại. Đặt DATABASE_URL vào DB đó và REDIS_URL vào Redis DB riêng, chạy shared build, API build, db:migrate, db:seed trong bản backend. Không migrate đè lên DB có dữ liệu đang dùng của nhánh khác.
+Backend W05 có sẵn trên nhánh đã đồng bộ `unstable`. Cần PostgreSQL và Redis, một database kiểm thử riêng đã migrate và seed, và report worker. Chạy `pnpm --filter @tickethub/shared build` và `pnpm --filter @tickethub/api build` trước khi bật API.
 
 Ba tiến trình cần chạy với môi trường nhất quán:
 
 ```bash
-# Terminal API, tại bản backend PR49; giữ DATABASE_URL/REDIS_URL đã đặt cho DB test
+# Terminal API; giữ DATABASE_URL/REDIS_URL đã đặt cho DB test
 PORT=4001 REPORT_EXPORT_DIR=/tmp/w05-report-files pnpm --filter @tickethub/api start
 
-# Terminal worker, tại cùng bản backend, cùng DATABASE_URL/REDIS_URL và thư mục tệp
+# Terminal worker; dùng cùng DATABASE_URL/REDIS_URL và thư mục tệp
 REPORT_EXPORT_DIR=/tmp/w05-report-files ENABLE_REPORT_EMAIL_DELIVERY=false pnpm --filter @tickethub/api start:report-worker
 
 # Terminal web, tại repo FE

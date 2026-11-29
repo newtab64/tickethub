@@ -40,6 +40,14 @@ const STANDARD_FILES = [
     "refund-dialog",
     "ticket-qr-dialog",
   ].map((name) => `features/booking/ui/${name}.tsx`),
+  ...[
+    "operations-page",
+    "operations-shared",
+    "revenue-dashboard",
+    "staff-management",
+    "gate-monitoring",
+    "report-exports",
+  ].map((name) => `features/organizer/ui/${name}.tsx`),
 ];
 const LOGO = "shared/ui/logo.tsx";
 

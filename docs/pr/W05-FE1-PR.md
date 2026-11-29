@@ -6,7 +6,7 @@
 - [ ] `refactor`: Tái cấu trúc mã nguồn (không thay đổi hành vi)
 - [ ] `chore`: Cấu hình công cụ, nâng cấp thư viện, tác vụ bảo trì
 
-Hoàn thiện W05-FE1: quản lý nhân viên/cổng, báo cáo doanh thu theo bộ lọc, xuất CSV/Excel nền và giám sát cổng cho Ban tổ chức. Adapter dùng hợp đồng thực tế của BE2 tại PR #49, head `ff96dd3`.
+Hoàn thiện W05-FE1: quản lý nhân viên/cổng, báo cáo doanh thu theo bộ lọc, xuất CSV/Excel nền và giám sát cổng cho Ban tổ chức. Adapter dùng hợp đồng BE2 hiện có trên `unstable`. Giao diện dùng chuẩn indigo mới, điều hướng dạng chữ và các mục thu gọn cho chi tiết báo cáo, xuất tệp và số liệu theo cổng.
 
 ## 2. Kiểm tra kỹ thuật trước khi gửi (Pre-flight Checks)
 
@@ -15,7 +15,7 @@ Hoàn thiện W05-FE1: quản lý nhân viên/cổng, báo cáo doanh thu theo b
 - [x] Đã chạy `pnpm format:check` và mã nguồn đã được định dạng nhất quán
 - [x] Đã chạy `pnpm test` và tất cả các bài kiểm thử đều vượt qua (PASS)
 
-Kết quả `pnpm test`: 491 test đạt, gồm API 389, web 82 và shared 20; không có test lỗi, hủy hoặc bỏ qua. API tests sử dụng DB test riêng và Redis riêng.
+Bộ test API chạy với PostgreSQL và Redis kiểm thử riêng.
 
 `pnpm build` thành công sau khi đồng bộ với `unstable` và bổ sung QueryProvider cho W05.
 
@@ -39,15 +39,15 @@ Các fixture API/phiên đăng nhập chỉ nằm trong Playwright tests và con
 - Giám sát: số vé khác số lượt quét, hiển thị cả lượt bị từ chối, tự cập nhật theo chu kỳ, tạm dừng, lỗi mạng giữ snapshot kèm cảnh báo và phân trang lịch sử.
 - Giao diện: viewport mobile 390px không tràn ngang, dữ liệu rỗng, API chưa hỗ trợ và redirect khi chưa đăng nhập.
 - Bộ Playwright frontend độc lập: 10/10 đạt, không cần backend/DB/worker.
-- Bộ tích hợp thật với mã PR #49, DB riêng và report worker: 2/2 đạt; tạo nhân viên/cổng, phân công, khóa tài khoản, xem báo cáo/giám sát, xuất và tải CSV/XLSX thật. Tệp XLSX được kiểm tra chữ ký ZIP, không dùng response fixture cho suite này.
+- Bộ tích hợp thật với backend W05 trên `unstable`, DB riêng và report worker: 2/2 đạt; tạo nhân viên/cổng, phân công, khóa tài khoản, xem báo cáo/giám sát, xuất và tải CSV/XLSX thật. Tệp XLSX được kiểm tra chữ ký ZIP, không dùng response fixture cho suite này.
 - Kiểm tra đồng bộ tài liệu: `node scripts/audit-doc-parity.mjs` đạt.
 
 ## 5. Ghi chú bổ sung (Additional Notes)
 
 - Base PR: `newtab64/tickethub:unstable`. Head: `vikietduong/tickethub:feat/w05-fe1-web-operations`.
-- Chỉ thay đổi frontend, test frontend và tài liệu/ảnh minh chứng. Không merge hoặc sửa backend PR #49, không thêm migration, không thay dependency/lockfile hoặc hạ tầng kiểm soát.
+- Bản làm mới thay đổi frontend, kiểm thử giao diện và ảnh minh chứng. Nhánh đã đồng bộ `unstable` để lấy chuẩn thiết kế và backend W05.
 - API W05 chỉ cho ORGANIZER theo backend PR #49. Khóa nhân viên áp dụng toàn tài khoản; tải báo cáo gọi endpoint có xác thực, không đưa token vào URL.
-- Nhánh FE chưa bao gồm module backend W05. Để nghiệm thu tích hợp cần dùng backend PR #49 và report worker với cùng DATABASE_URL/REPORT_EXPORT_DIR. Không tự tính doanh thu bằng inventory công khai.
+- Để nghiệm thu tích hợp, chạy backend và report worker từ checkout hiện tại với cùng DATABASE_URL, REDIS_URL và REPORT_EXPORT_DIR.
 - Báo cáo có thể trễ khoảng 6 phút do MV/cache. Phí nền tảng/cổng và số tiền chi trả chưa được backend cấu hình; UI không biến null thành số 0.
 - Hướng dẫn chạy đầy đủ: [W05-FE1-API-HANDOFF.md](https://github.com/vikietduong/tickethub/blob/feat/w05-fe1-web-operations/docs/W05-FE1-API-HANDOFF.md).
 - Cần FE2 review chéo và chờ các kiểm tra GitHub trước khi merge.
