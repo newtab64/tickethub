@@ -7,6 +7,7 @@ import { organizerOperationsApi as api } from "../api/organizer-operations-api";
 import {
   Metric,
   panelClass,
+  sectionTitleClass,
   QueryMessage,
   time,
   number,
@@ -39,7 +40,7 @@ export function GateMonitoring({ eventId }: { eventId: string }) {
     data?.gates.find((g) => g.gateId === id)?.gateName ||
     (id ? `Cổng ${id.slice(0, 8)}` : "Chưa xác định cổng");
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       <div
         className={`${panelClass} flex flex-wrap items-center justify-between gap-4`}
       >
@@ -84,7 +85,7 @@ export function GateMonitoring({ eventId }: { eventId: string }) {
       />
       {data && (
         <>
-          <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border lg:grid-cols-4">
             <Metric
               label="Vé đã vào cổng"
               value={number(data.summary.checkedInTickets)}
@@ -105,7 +106,7 @@ export function GateMonitoring({ eventId }: { eventId: string }) {
               value={number(data.summary.rejectedAttempts)}
               note="Quét lặp, QR lỗi hoặc không có quyền"
             />
-          </div>
+          </dl>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {data.gates.map((gate, i) => (
               <div
@@ -138,7 +139,7 @@ export function GateMonitoring({ eventId }: { eventId: string }) {
             <p className={panelClass}>Chưa có cổng vào cho sự kiện này.</p>
           )}
           <div className={`${panelClass} overflow-x-auto`}>
-            <h2 className="font-semibold text-lg mb-4">
+            <h2 className={`${sectionTitleClass} mb-4`}>
               Lưu lượng 24 giờ gần nhất
             </h2>
             <table className="w-full text-sm text-left">
@@ -177,10 +178,10 @@ export function GateMonitoring({ eventId }: { eventId: string }) {
       {history.data && (
         <div className={`${panelClass} overflow-x-auto`}>
           <table className="w-full text-left text-sm">
-            <caption className="mb-4 text-left text-lg font-semibold">
+            <caption className={`${sectionTitleClass} mb-4 text-left`}>
               Lịch sử quét cổng
             </caption>
-            <thead className="border-b text-muted-foreground">
+            <thead className="border-b text-xs text-muted-foreground">
               <tr>
                 {[
                   "Thời gian",

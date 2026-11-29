@@ -15,6 +15,7 @@ import {
 import {
   Field,
   panelClass,
+  sectionTitleClass,
   QueryMessage,
   Pagination,
   selectClass,
@@ -83,7 +84,7 @@ export function ReportExports({
   });
   return (
     <div className={`${panelClass} space-y-5`}>
-      <h2 className="text-lg font-semibold">Xuất báo cáo và lịch sử tệp</h2>
+      <h2 className={sectionTitleClass}>Xuất báo cáo và lịch sử tệp</h2>
       <div className="flex flex-wrap items-end gap-3">
         <div className="w-40">
           <Field label="Định dạng báo cáo">
@@ -138,7 +139,7 @@ export function ReportExports({
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <caption className="sr-only">Lịch sử xuất báo cáo</caption>
-              <thead className="border-b text-muted-foreground">
+              <thead className="border-b text-xs text-muted-foreground">
                 <tr>
                   {["Yêu cầu", "Bộ lọc", "Trạng thái", "Tải tệp"].map((v) => (
                     <th key={v} scope="col" className="pb-3 pr-4">

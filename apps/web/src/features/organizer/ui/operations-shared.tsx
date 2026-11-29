@@ -1,14 +1,17 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { operationsError } from "../api/organizer-operations-api";
 import type { PageMeta } from "../domain/operations";
 
 export const selectClass =
-  "h-10 rounded-lg border border-input bg-background px-3 text-sm w-full disabled:opacity-50";
+  "h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50";
 export const panelClass =
-  "rounded-xl border border-border bg-background p-4 sm:p-6";
+  "min-w-0 rounded-xl border border-border bg-card p-4 text-card-foreground sm:p-6";
+export const sectionTitleClass = "text-base font-semibold tracking-tight";
+
 export const vnd = (value: number) =>
   new Intl.NumberFormat("vi-VN", {
     style: "currency",
@@ -46,7 +49,7 @@ export function QueryMessage({
   return (
     <div
       role="alert"
-      className={`${panelClass} border-destructive/40 space-y-3`}
+      className={cn(panelClass, "space-y-3 border-destructive/40")}
     >
       <p className="text-sm text-destructive">{operationsError(error)}</p>
       <Button variant="outline" onClick={retry}>
@@ -66,12 +69,14 @@ export function Metric({
   note: string;
 }) {
   return (
-    <div className={panelClass}>
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="mt-2 text-xl font-bold tracking-tight tabular-nums break-words sm:text-3xl">
+    <div className="min-w-0 bg-card p-4 sm:p-5">
+      <dt className="text-xs font-semibold text-muted-foreground">{label}</dt>
+      <dd className="mt-1.5 text-xl font-bold tracking-tight wrap-anywhere tabular-nums sm:text-2xl">
         {value}
-      </p>
-      <p className="mt-1 text-xs leading-snug text-muted-foreground">{note}</p>
+      </dd>
+      <dd className="mt-1 text-xs leading-relaxed text-muted-foreground">
+        {note}
+      </dd>
     </div>
   );
 }
@@ -84,7 +89,7 @@ export function Field({
   children: ReactNode;
 }) {
   return (
-    <label className="grid gap-2 text-sm font-medium">
+    <label className="grid min-w-0 gap-1.5 text-sm font-medium">
       {label}
       {children}
     </label>

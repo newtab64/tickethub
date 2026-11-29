@@ -14,6 +14,7 @@ import {
   Field,
   Metric,
   panelClass,
+  sectionTitleClass,
   QueryMessage,
   selectClass,
   time,
@@ -51,7 +52,7 @@ export function RevenueDashboard({ eventId }: { eventId: string }) {
   const groups = salesGroups(data?.sales || []);
   const maxRevenue = Math.max(1, ...groups.daily.map((day) => day.revenue));
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       <form onSubmit={apply} className={`${panelClass} space-y-4`}>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
           <Field label="Từ ngày">
@@ -161,7 +162,7 @@ export function RevenueDashboard({ eventId }: { eventId: string }) {
             Dữ liệu cập nhật: {time(summary.refreshed_at)}. Báo cáo có thể trễ
             khoảng 6 phút; nút làm mới không ép tính lại dữ liệu tổng hợp.
           </p>
-          <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border lg:grid-cols-3">
             <Metric
               label="Tiền thu sau hoàn"
               value={vnd(summary.net_revenue)}
@@ -196,13 +197,13 @@ export function RevenueDashboard({ eventId }: { eventId: string }) {
               }
               note={`${number(summary.total_cancelled_tickets)} vé đã hủy trong nhóm vé của kỳ`}
             />
-          </div>
+          </dl>
           <p className="text-xs text-muted-foreground">
             Phí nền tảng, phí cổng thanh toán và số tiền chi trả chưa được cấu
             hình. Không dùng số liệu này làm số tiền chi trả cuối cùng.
           </p>
           <div className={`${panelClass} space-y-5`}>
-            <h2 className="font-semibold text-lg">Tiền thực thu theo ngày</h2>
+            <h2 className={sectionTitleClass}>Tiền thực thu theo ngày</h2>
             {!groups.daily.length ? (
               <p className="text-sm text-muted-foreground">
                 Chưa có khoản thu trong khoảng thời gian này.
@@ -236,10 +237,10 @@ export function RevenueDashboard({ eventId }: { eventId: string }) {
           </div>
           <div className={`${panelClass} overflow-x-auto`}>
             <table className="w-full text-sm text-left">
-              <caption className="text-left text-lg font-semibold mb-4">
+              <caption className={`${sectionTitleClass} mb-4 text-left`}>
                 Vé bán theo hạng
               </caption>
-              <thead className="border-b text-muted-foreground">
+              <thead className="border-b text-xs text-muted-foreground">
                 <tr>
                   <th scope="col" className="py-3">
                     Hạng vé

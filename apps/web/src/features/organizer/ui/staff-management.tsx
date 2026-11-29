@@ -24,6 +24,7 @@ import {
 import {
   Field,
   panelClass,
+  sectionTitleClass,
   QueryMessage,
   selectClass,
   Pagination,
@@ -118,7 +119,7 @@ export function StaffManagement({ eventId }: { eventId: string }) {
       .includes(search.trim().toLocaleLowerCase("vi")),
   );
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       <QueryMessage
         loading={query.isPending}
         error={query.error}
@@ -177,7 +178,7 @@ export function StaffManagement({ eventId }: { eventId: string }) {
           )}
           {formOpen && (
             <form onSubmit={submit} className={`${panelClass} space-y-5`}>
-              <h2 className="text-lg font-semibold">Tạo tài khoản soát vé</h2>
+              <h2 className={sectionTitleClass}>Tạo tài khoản soát vé</h2>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Họ tên">
                   <Input
@@ -226,7 +227,7 @@ export function StaffManagement({ eventId }: { eventId: string }) {
           )}
           {gateOpen && (
             <form className={`${panelClass} space-y-4`} onSubmit={submitGate}>
-              <h2 className="text-lg font-semibold">Tạo cổng vào</h2>
+              <h2 className={sectionTitleClass}>Tạo cổng vào</h2>
               <Field label="Tên cổng">
                 <Input name="name" required maxLength={100} />
               </Field>
@@ -250,7 +251,9 @@ export function StaffManagement({ eventId }: { eventId: string }) {
           )}
           <div className={`${panelClass} overflow-x-auto`}>
             <table className="block w-full text-left text-sm sm:table">
-              <caption className="mb-3 block text-left text-lg font-semibold sm:mb-5 sm:table-caption">
+              <caption
+                className={`${sectionTitleClass} mb-3 block text-left sm:mb-5 sm:table-caption`}
+              >
                 Nhân viên của Ban tổ chức
               </caption>
               <thead className="sr-only border-b text-muted-foreground sm:not-sr-only sm:table-header-group">
