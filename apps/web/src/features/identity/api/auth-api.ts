@@ -63,10 +63,16 @@ export const authApi = {
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.status === 429) {
-          throw new AuthRateLimitError(err.message);
+          throw new AuthRateLimitError(
+            /too many requests/i.test(err.message)
+              ? "Thao tác quá nhanh. Vui lòng thử lại sau."
+              : err.message,
+          );
         }
         if (err.status === 0 || err.status >= 500) {
-          throw new AuthNetworkError(err.message);
+          throw new AuthNetworkError(
+            "Không thể kết nối đến máy chủ. Vui lòng thử lại sau.",
+          );
         }
       }
       throw err;
