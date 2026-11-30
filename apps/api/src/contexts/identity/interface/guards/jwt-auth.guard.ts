@@ -43,10 +43,7 @@ export class JwtAuthGuard implements CanActivate {
       const payload = await this.jwtService.verifyAsync(token, {
         secret: env.JWT_SECRET,
       });
-      if (
-        payload.type === "email_verification" ||
-        (payload.tokenType !== undefined && payload.tokenType !== "access")
-      ) {
+      if (payload.tokenType !== "access") {
         throw new Error("Invalid token type");
       }
       request.user = {
