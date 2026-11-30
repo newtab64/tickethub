@@ -1,45 +1,17 @@
 "use client";
 
-import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
+import { formatDateVi } from "@/shared/lib/format-vi";
 import { Button } from "@/shared/ui/button";
 import { operationsError } from "../api/organizer-operations-api";
 import type { PageMeta } from "../domain/operations";
-
-export function OperationsSelect({
-  className,
-  ...props
-}: ComponentPropsWithoutRef<"select">) {
-  return (
-    <span className="relative block min-w-0">
-      <select
-        {...props}
-        className={cn(
-          "block h-12 w-full min-w-0 appearance-none truncate rounded-full bg-field ps-4 pe-14 text-[15px] text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50 forced-colors:appearance-auto",
-          className,
-        )}
-      />
-      <ChevronDown
-        aria-hidden="true"
-        className="pointer-events-none absolute end-6 top-1/2 size-4 -translate-y-1/2 text-muted-foreground forced-colors:hidden"
-      />
-    </span>
-  );
-}
 
 export const panelClass =
   "min-w-0 rounded-3xl bg-background p-4 shadow-sm sm:p-6";
 export const sectionTitleClass = "text-[17px] font-semibold tracking-tight";
 
-export const vnd = (value: number) =>
-  new Intl.NumberFormat("vi-VN", {
-    style: "currency",
-    currency: "VND",
-    maximumFractionDigits: 0,
-  }).format(value);
-export const number = (value: number) =>
-  new Intl.NumberFormat("vi-VN").format(value);
 export const time = (value: string) =>
   new Intl.DateTimeFormat("vi-VN", {
     dateStyle: "short",
@@ -137,6 +109,24 @@ export function Field({
     </label>
   );
 }
+
+/** Cho DatePicker, CustomSelect: bọc bằng <label> sẽ bấm lại nút bên trong. */
+export function PickerField({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="grid min-w-0 gap-2 text-[13px] font-semibold">
+      <span aria-hidden="true">{label}</span>
+      {children}
+    </div>
+  );
+}
+
+export const day = (isoDate: string) => formatDateVi(`${isoDate}T00:00:00`);
 
 export function Pagination({
   meta,

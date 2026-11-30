@@ -1,5 +1,10 @@
 import { OrganizerOperationsPage } from "@/features/organizer";
 
-export default function Page() {
-  return <OrganizerOperationsPage view="reports" />;
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ eventId?: string }>;
+}) {
+  const { eventId } = await searchParams;
+  return <OrganizerOperationsPage view="reports" initialEventId={eventId} />;
 }

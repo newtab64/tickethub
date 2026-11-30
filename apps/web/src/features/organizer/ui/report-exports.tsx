@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "@/features/identity";
 import { Button } from "@/shared/ui/button";
+import { CustomSelect } from "@/shared/ui/custom-select";
 import {
   organizerOperationsApi as api,
   operationsError,
@@ -13,11 +14,11 @@ import {
   type ReportPeriod,
 } from "../domain/operations";
 import {
-  Field,
+  PickerField,
+  day,
   OperationsDetails,
   QueryMessage,
   Pagination,
-  OperationsSelect,
   time,
 } from "./operations-shared";
 const labels: Record<ExportJob["status"], string> = {
@@ -85,18 +86,20 @@ export function ReportExports({
     <OperationsDetails title="Xuất báo cáo và lịch sử tệp">
       <div className="space-y-4">
         <div className="flex flex-wrap items-end gap-4">
-          <div className="w-40">
-            <Field label="Định dạng báo cáo">
-              <OperationsSelect
-                aria-label="Định dạng báo cáo"
+          <div className="w-56">
+            <PickerField label="Định dạng báo cáo">
+              <CustomSelect
+                ariaLabel="Định dạng báo cáo"
                 value={format}
                 disabled={create.isPending}
-                onChange={(e) => setFormat(e.target.value as "csv" | "xlsx")}
-              >
-                <option value="csv">CSV</option>
-                <option value="xlsx">Excel (.xlsx)</option>
-              </OperationsSelect>
-            </Field>
+                onChange={(value) => setFormat(value as "csv" | "xlsx")}
+                options={[
+                  { value: "csv", label: "CSV" },
+                  { value: "xlsx", label: "Excel (.xlsx)" },
+                ]}
+                className="w-full"
+              />
+            </PickerField>
           </div>
           <Button
             disabled={create.isPending}
@@ -135,7 +138,7 @@ export function ReportExports({
                 <thead className="border-b text-[13px] text-muted-foreground">
                   <tr>
                     {["Yêu cầu", "Bộ lọc", "Trạng thái", "Tải tệp"].map((v) => (
-                      <th key={v} scope="col" className="pb-3 pr-4">
+                      <th key={v} scope="col" className="pb-4 pr-4">
                         {v}
                       </th>
                     ))}
@@ -152,8 +155,8 @@ export function ReportExports({
                       </td>
                       <td className="py-4 pr-4 min-w-44">
                         <p>
-                          {job.fromDate || "Tất cả ngày"}
-                          {job.toDate ? ` đến ${job.toDate}` : ""}
+                          {job.fromDate ? day(job.fromDate) : "Tất cả ngày"}
+                          {job.toDate ? ` đến ${day(job.toDate)}` : ""}
                         </p>
                         {job.ticketTypeId && (
                           <p className="text-[13px]">

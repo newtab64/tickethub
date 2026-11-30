@@ -1,14 +1,7 @@
-import { test, expect, type Locator, type Page } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { readFile, mkdir } from "node:fs/promises";
 import { resolve, join } from "node:path";
-import { createHmac } from "node:crypto";
-// Response fixture bám PR49. Config frontend độc lập dùng phiên test được ký
-// bằng khóa riêng của tiến trình Next.js test; không thay xác thực ứng dụng.
-test.use({
-  launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
-    ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
-    : {},
-});
+// Đăng nhập thật bằng tài khoản seed, phản hồi API W05 dùng fixture.
 const API = process.env.W05_API_URL || "http://localhost:4000/api/v1";
 async function captureEvidence(page: Page, file: string) {
   if (process.env.W05_CAPTURE_EVIDENCE !== "1") return;
@@ -27,20 +20,17 @@ async function captureEvidence(page: Page, file: string) {
       "nextjs-portal, .tsqd-parent-container { display: none !important; }",
   });
 }
-async function expectInsetSelectArrow(select: Locator) {
-  await expect(select).toHaveCSS("appearance", "none");
-  const arrow = select.locator("..").locator("svg");
-  await expect(arrow).toBeVisible();
-  const fieldBox = (await select.boundingBox())!;
-  const arrowBox = (await arrow.boundingBox())!;
-  expect(fieldBox.x + fieldBox.width - arrowBox.x - arrowBox.width).toBeCloseTo(
-    24,
-    0,
-  );
-  expect(arrowBox.y + arrowBox.height / 2).toBeCloseTo(
-    fieldBox.y + fieldBox.height / 2,
-    0,
-  );
+async function choose(page: Page, label: string, option: string) {
+  await page.getByRole("combobox", { name: label, exact: true }).click();
+  await page.getByRole("option", { name: option, exact: true }).click();
+}
+async function pickDay(page: Page, label: string, day: string) {
+  await page.getByRole("button", { name: label, exact: true }).click();
+  await page
+    .getByRole("dialog", { name: "Lịch chọn ngày" })
+    .getByRole("button", { name: day, exact: true })
+    .first()
+    .click();
 }
 
 const eventId = "10000000-0000-4000-8000-000000000001",
@@ -123,34 +113,6 @@ const job = {
 };
 let session: { accessToken: string; user: object };
 test.beforeAll(async ({ request }) => {
-  if (process.env.W05_MOCK_AUTH === "1") {
-    const secret = process.env.W05_TEST_JWT_SECRET;
-    if (!secret)
-      throw new Error("Thiếu khóa phiên test từ playwright.w05.config.ts");
-    const user = {
-      id: "90000000-0000-4000-8000-000000000001",
-      fullName: "Ban tổ chức kiểm thử",
-      email: "organizer@example.test",
-      role: "ORGANIZER",
-      status: "ACTIVE",
-    };
-    const header = Buffer.from(
-      JSON.stringify({ alg: "HS256", typ: "JWT" }),
-    ).toString("base64url");
-    const payload = Buffer.from(
-      JSON.stringify({
-        sub: user.id,
-        email: user.email,
-        role: user.role,
-        exp: Math.floor(Date.now() / 1000) + 3600,
-      }),
-    ).toString("base64url");
-    const signature = createHmac("sha256", secret)
-      .update(`${header}.${payload}`)
-      .digest("base64url");
-    session = { accessToken: `${header}.${payload}.${signature}`, user };
-    return;
-  }
   const r = await request.post(`${API}/auth/login`, {
     data: { email: "organizer@tickethub.vn", password: "Password123!" },
   });
@@ -158,6 +120,7 @@ test.beforeAll(async ({ request }) => {
   session = (await r.json()).data;
 });
 test.beforeEach(async ({ page, context }) => {
+  await page.clock.setSystemTime(new Date("2026-11-06T12:00:00+07:00"));
   await context.addCookies([
     {
       name: "accessToken",
@@ -372,17 +335,16 @@ test("PR49 bộ lọc strict, tiền dạng chuỗi, hoàn âm không bị gán 
   await expect(filters).toHaveCSS("background-color", "rgb(238, 242, 255)");
   await expect(filters).toHaveCSS("color", "rgb(55, 48, 163)");
   await filters.click();
-  await page.getByLabel("Từ ngày", { exact: true }).fill("2026-11-01");
-  await page.getByLabel("Đến ngày", { exact: true }).fill("2026-11-06");
-  await expectInsetSelectArrow(page.getByLabel("Hạng vé", { exact: true }));
-  await page.getByLabel("Hạng vé", { exact: true }).selectOption(gateId);
+  await pickDay(page, "Từ ngày", "2");
+  await pickDay(page, "Đến ngày", "6");
+  await choose(page, "Hạng vé", "VIP");
   await page.getByLabel("Mã voucher", { exact: true }).fill(" summer ");
   await page.getByRole("button", { name: "Áp dụng", exact: true }).click();
   await expect
     .poll(() => new URL(queries.at(-1)!).searchParams.get("voucherCode"))
     .toBe("SUMMER");
   expect(Object.fromEntries(new URL(queries.at(-1)!).searchParams)).toEqual({
-    fromDate: "2026-11-01",
+    fromDate: "2026-11-02",
     toDate: "2026-11-06",
     ticketTypeId: gateId,
     voucherCode: "SUMMER",
@@ -445,22 +407,17 @@ test("PR49 xuất XLSX nền, khôi phục sau F5, tải bằng Bearer qua endpo
   await expect(page.getByText("66.67%", { exact: true })).toBeVisible();
   await page.getByText("Chi tiết doanh thu", { exact: true }).click();
   await page.getByText("Bộ lọc báo cáo", { exact: true }).click();
-  await page.getByLabel("Từ ngày", { exact: true }).fill("2026-11-01");
-  await page.getByLabel("Đến ngày", { exact: true }).fill("2026-11-06");
+  await pickDay(page, "Từ ngày", "2");
+  await pickDay(page, "Đến ngày", "6");
   await page.getByRole("button", { name: "Áp dụng", exact: true }).click();
   await page.getByText("Xuất báo cáo và lịch sử tệp", { exact: true }).click();
   await page.getByText("Bộ lọc báo cáo", { exact: true }).click();
   await captureEvidence(page, "revenue-dashboard.png");
-  await expectInsetSelectArrow(
-    page.getByLabel("Định dạng báo cáo", { exact: true }),
-  );
-  await page
-    .getByLabel("Định dạng báo cáo", { exact: true })
-    .selectOption("xlsx");
+  await choose(page, "Định dạng báo cáo", "Excel (.xlsx)");
   await page.getByRole("button", { name: "Xuất báo cáo", exact: true }).click();
   await expect(page.getByText("Đang tạo tệp", { exact: true })).toBeVisible();
   expect(body).toEqual({
-    fromDate: "2026-11-01",
+    fromDate: "2026-11-02",
     toDate: "2026-11-06",
     format: "xlsx",
   });
@@ -485,7 +442,7 @@ test("PR49 API thiếu không giả số liệu", async ({ page }) => {
   );
   await page.goto("/organizer/dashboard");
   await expect(
-    page.getByRole("alert").filter({ hasText: "Chức năng hoặc dữ liệu" }),
+    page.getByRole("alert").filter({ hasText: "Chưa tải được dữ liệu này" }),
   ).toBeVisible();
   await expect(
     page.getByText("Tiền thu sau hoàn", { exact: true }),
@@ -539,6 +496,7 @@ test("PR49 giám sát gồm cả lượt từ chối, tự poll và cảnh báo 
             id: jobId,
             gateId,
             staffId,
+            staffName: "Trần Soát Vé",
             method: "QR",
             outcome: "REJECTED",
             reason: null,
@@ -556,6 +514,8 @@ test("PR49 giám sát gồm cả lượt từ chối, tự poll và cảnh báo 
   await expect(
     history.getByText("TICKET_ALREADY_USED", { exact: true }),
   ).toHaveCount(0);
+  await expect(history.getByText("Trần Soát Vé")).toBeVisible();
+  await expect(history.getByText("Vé đã được sử dụng")).toBeVisible();
   await captureEvidence(page, "gate-monitor.png");
   advanced = true;
   await expect(
@@ -574,6 +534,13 @@ test("PR49 giám sát gồm cả lượt từ chối, tự poll và cảnh báo 
   await expect(
     page.getByRole("heading", { name: "Cổng A", exact: true }),
   ).toBeVisible();
+  // Bật lại khi mạng vẫn lỗi, rồi mạng hồi phục: phải tự tải lại.
+  await page.getByRole("button", { name: "Tiếp tục", exact: true }).click();
+  await page.waitForTimeout(6000);
+  fail = false;
+  await expect(page.getByText("Tự động cập nhật", { exact: true })).toBeVisible(
+    { timeout: 12000 },
+  );
 });
 test("PR49 phân trang tài khoản và mobile", async ({ page }) => {
   await staffFixture(page);
@@ -734,3 +701,49 @@ test("PR49 tải tệp refresh token một lần khi 401", async ({ page }) => {
   expect(calls).toBe(2);
   expect(refresh).toBe(1);
 });
+test("giữ sự kiện đã chọn khi chuyển tab và tải lại", async ({ page }) => {
+  await staffFixture(page);
+  await page.goto(`/organizer/events/${eventId}/stats`);
+  await choose(page, "Sự kiện", "Sự kiện thứ hai");
+  const picker = page.getByRole("combobox", { name: "Sự kiện", exact: true });
+  await page.reload();
+  await expect(picker).toHaveText("Sự kiện thứ hai");
+  await page
+    .getByRole("navigation", { name: "Vận hành sự kiện" })
+    .getByRole("link", { name: "Nhân viên soát vé" })
+    .click();
+  await expect(page).toHaveURL(`/organizer/staff?eventId=${secondId}`);
+  await expect(picker).toHaveText("Sự kiện thứ hai");
+});
+test("báo cáo ghi thời điểm cập nhật, ngày kiểu Việt Nam, một nút chính", async ({
+  page,
+}) => {
+  await reportFixture(page);
+  await page.goto("/organizer/dashboard");
+  await expect(page.getByText(/Số liệu cập nhật lúc .*10:00/)).toBeVisible();
+  await expect(
+    page.getByText("Kỳ báo cáo: 01/11/2026 đến 06/11/2026"),
+  ).toBeVisible();
+  await page.getByText("Bộ lọc báo cáo", { exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Áp dụng", exact: true }),
+  ).toHaveAttribute("data-variant", "outline");
+});
+for (const width of [320, 390]) {
+  test(`header Ban tổ chức không vỡ ở ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/organizer/events");
+    const link = page.getByRole("link", { name: "Báo cáo", exact: true });
+    await expect(link).toBeVisible();
+    expect((await link.boundingBox())!.height).toBeLessThanOrEqual(44);
+    const header = page.getByRole("banner").first();
+    expect(
+      await header.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBeTruthy();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBeTruthy();
+  });
+}

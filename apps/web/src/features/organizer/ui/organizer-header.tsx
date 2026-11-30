@@ -16,6 +16,13 @@ import {
 import { Logo } from "@/shared/ui/logo";
 import { useSession } from "@/features/identity";
 
+const navClass = (active: boolean) =>
+  `inline-flex items-center gap-1.5 h-11 px-2 sm:px-3.5 rounded-md text-xs sm:text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+    active
+      ? "bg-secondary text-foreground font-semibold"
+      : "text-muted-foreground hover:text-foreground hover:bg-secondary/60"
+  }`;
+
 export function OrganizerHeader() {
   const pathname = usePathname();
   const router = useRouter();
@@ -45,25 +52,18 @@ export function OrganizerHeader() {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  const isEventsActive =
-    pathname.startsWith("/organizer/events") &&
-    pathname !== "/organizer/events/new";
   const isOperationsPage =
     /^\/organizer\/(dashboard|staff|gate-monitor)(?:\/|$)/.test(pathname) ||
     /^\/organizer\/events\/[^/]+\/stats$/.test(pathname);
+  const isEventsActive =
+    pathname.startsWith("/organizer/events") &&
+    pathname !== "/organizer/events/new" &&
+    !isOperationsPage;
   const isCreatePage = pathname.startsWith("/organizer/events/new");
 
   return (
-    <header
-      className={
-        isOperationsPage
-          ? "sticky top-0 z-30 isolate px-4 pt-3 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:-bottom-6 before:-z-10 before:bg-linear-to-b before:from-checkout-page before:via-checkout-page/90 before:to-transparent sm:px-6"
-          : "sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-xs"
-      }
-    >
-      <div
-        className={`mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-4 sm:px-6 ${isOperationsPage ? "h-14 rounded-full bg-background/95 shadow-sheet backdrop-blur-md" : "h-16"}`}
-      >
+    <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-xs">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
         {/* Left: Logo + Organizer Portal Nav */}
         <div className="flex min-w-0 items-center gap-2 sm:gap-6">
           <Logo />
@@ -76,25 +76,16 @@ export function OrganizerHeader() {
             aria-label="Điều hướng chính Ban tổ chức"
             className="flex items-center gap-1 text-sm font-medium"
           >
-            <Link
-              href="/organizer/events"
-              className={`inline-flex items-center gap-1.5 h-9 sm:h-10 px-2.5 sm:px-3.5 rounded-md text-xs sm:text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-                isEventsActive
-                  ? "bg-secondary text-foreground font-semibold"
-                  : "text-muted-foreground hover:text-foreground hover:bg-secondary/60"
-              }`}
-            >
-              <Calendar className="size-3.5 sm:size-4" />
+            <Link href="/organizer/events" className={navClass(isEventsActive)}>
+              <Calendar className="hidden sm:block size-4" />
               <span className="whitespace-nowrap">Sự kiện</span>
             </Link>
             <Link
               href="/organizer/dashboard"
-              className={`rounded-md px-2 py-2 text-xs hover:bg-secondary sm:text-sm ${isOperationsPage ? "hidden" : ""}`}
-              aria-current={
-                pathname === "/organizer/dashboard" ? "page" : undefined
-              }
+              className={navClass(isOperationsPage)}
+              aria-current={isOperationsPage ? "page" : undefined}
             >
-              Báo cáo & vận hành
+              <span className="whitespace-nowrap">Báo cáo</span>
             </Link>
           </nav>
         </div>

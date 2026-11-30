@@ -269,7 +269,7 @@ export function StaffManagement({ eventId }: { eventId: string }) {
                     <th
                       key={text}
                       scope="col"
-                      className="pb-3 pr-4 font-semibold"
+                      className="pb-4 pr-4 font-semibold"
                     >
                       {text}
                     </th>
@@ -280,15 +280,15 @@ export function StaffManagement({ eventId }: { eventId: string }) {
                 {items?.map((staff) => (
                   <tr
                     key={staff.id}
-                    className="grid min-w-0 grid-cols-2 items-center gap-2 border-b py-3 last:border-0 md:table-row md:py-0"
+                    className="grid min-w-0 grid-cols-2 items-center gap-2 border-b py-4 last:border-0 md:table-row md:py-0"
                   >
-                    <td className="col-span-2 min-w-0 md:py-4 md:pr-5">
+                    <td className="col-span-2 min-w-0 md:py-4 md:pr-4">
                       <p className="font-semibold">{staff.fullName}</p>
                       <p className="mt-2 text-[13px] wrap-anywhere text-muted-foreground">
                         {staff.email}
                       </p>
                     </td>
-                    <td className="col-span-2 min-w-0 md:min-w-44 md:py-3 md:pr-4">
+                    <td className="col-span-2 min-w-0 md:min-w-44 md:py-4 md:pr-4">
                       <p className="mb-2 text-[13px] text-muted-foreground md:hidden">
                         Cổng phân công
                       </p>

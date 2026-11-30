@@ -4,6 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useSession } from "@/features/identity";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
+import { CustomSelect } from "@/shared/ui/custom-select";
+import { DatePicker } from "@/shared/ui/date-picker";
+import { formatNumberVi, formatVndCurrency } from "@/shared/lib/format-vi";
 import { organizerOperationsApi as api } from "../api/organizer-operations-api";
 import {
   initialPeriod,
@@ -17,9 +20,9 @@ import {
   panelClass,
   sectionTitleClass,
   QueryMessage,
-  OperationsSelect,
-  vnd,
-  number,
+  PickerField,
+  day,
+  time,
 } from "./operations-shared";
 import { ReportExports } from "./report-exports";
 export function RevenueDashboard({ eventId }: { eventId: string }) {
@@ -56,42 +59,39 @@ export function RevenueDashboard({ eventId }: { eventId: string }) {
       <OperationsDetails title="Bộ lọc báo cáo">
         <form onSubmit={apply} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Từ ngày">
-              <Input
-                type="date"
-                required
-
+            <PickerField label="Từ ngày">
+              <DatePicker
+                ariaLabel="Từ ngày"
                 value={draft.from}
-                onChange={(e) => setDraft({ ...draft, from: e.target.value })}
+                onChange={(from) => setDraft({ ...draft, from })}
               />
-            </Field>
-            <Field label="Đến ngày">
-              <Input
-                type="date"
-                required
-
+            </PickerField>
+            <PickerField label="Đến ngày">
+              <DatePicker
+                ariaLabel="Đến ngày"
                 value={draft.to}
-                min={draft.from}
-                onChange={(e) => setDraft({ ...draft, to: e.target.value })}
+                minDate={draft.from}
+                onChange={(to) => setDraft({ ...draft, to })}
               />
-            </Field>
-            <Field label="Hạng vé">
-              <OperationsSelect
-                aria-label="Hạng vé"
+            </PickerField>
+            <PickerField label="Hạng vé">
+              <CustomSelect
+                ariaLabel="Hạng vé"
                 disabled={!types.data}
                 value={draft.ticketTypeId || ""}
-                onChange={(e) =>
-                  setDraft({ ...draft, ticketTypeId: e.target.value })
+                onChange={(ticketTypeId) =>
+                  setDraft({ ...draft, ticketTypeId })
                 }
-              >
-                <option value="">Tất cả hạng vé</option>
-                {types.data?.map((type) => (
-                  <option key={type.id} value={type.id}>
-                    {type.name}
-                  </option>
-                ))}
-              </OperationsSelect>
-            </Field>
+                options={[
+                  { value: "", label: "Tất cả hạng vé" },
+                  ...(types.data ?? []).map(({ id, name }) => ({
+                    value: id,
+                    label: name,
+                  })),
+                ]}
+                className="w-full"
+              />
+            </PickerField>
             <Field label="Mã voucher">
               <Input
                 maxLength={50}
@@ -104,7 +104,9 @@ export function RevenueDashboard({ eventId }: { eventId: string }) {
             </Field>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button type="submit">Áp dụng</Button>
+            <Button type="submit" variant="outline">
+              Áp dụng
+            </Button>
             <Button
               type="button"
               variant="link"
@@ -122,19 +124,20 @@ export function RevenueDashboard({ eventId }: { eventId: string }) {
           {types.error && (
             <p className="text-[13px] text-destructive">
               Chưa tải được danh sách hạng vé.{" "}
-              <button
+              <Button
                 type="button"
-                className="underline"
+                variant="link"
+                className="px-2"
                 onClick={() => void types.refetch()}
               >
                 Thử lại
-              </button>
+              </Button>
             </p>
           )}
         </form>
       </OperationsDetails>
       <p className="text-[13px] text-muted-foreground">
-        Kỳ báo cáo: {period.from} đến {period.to}
+        Kỳ báo cáo: {day(period.from)} đến {day(period.to)}
         {period.ticketTypeId
           ? ` · Hạng vé: ${types.data?.find((type) => type.id === period.ticketTypeId)?.name || "Đã chọn"}`
           : ""}
@@ -157,15 +160,21 @@ export function RevenueDashboard({ eventId }: { eventId: string }) {
             className={`${panelClass} space-y-6`}
             aria-label="Tổng quan doanh thu"
           >
+            <p className="text-[13px] text-muted-foreground">
+              Số liệu cập nhật lúc {time(summary.refreshed_at)}
+            </p>
             <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
               <Metric
                 label="Tiền thu sau hoàn"
-                value={vnd(summary.net_revenue)}
+                value={formatVndCurrency(summary.net_revenue)}
               />
-              <Metric label="Tiền thực thu" value={vnd(summary.paid_revenue)} />
+              <Metric
+                label="Tiền thực thu"
+                value={formatVndCurrency(summary.paid_revenue)}
+              />
               <Metric
                 label="Tiền đã hoàn"
-                value={vnd(summary.total_refunded_amount)}
+                value={formatVndCurrency(summary.total_refunded_amount)}
               />
             </dl>
             <div className="space-y-4 border-t border-border pt-4">
@@ -176,12 +185,12 @@ export function RevenueDashboard({ eventId }: { eventId: string }) {
                 </p>
               ) : (
                 <div className="space-y-4">
-                  {groups.daily.map((day) => (
+                  {groups.daily.map((sale) => (
                     <div
-                      key={day.date}
+                      key={sale.date}
                       className="grid grid-cols-[6rem_1fr] sm:grid-cols-[6rem_1fr_9rem] items-center gap-x-4 gap-y-2 text-[13px]"
                     >
-                      <span>{day.date}</span>
+                      <span>{day(sale.date)}</span>
                       <div
                         className="h-2 overflow-hidden rounded-full bg-fill"
                         aria-hidden="true"
@@ -189,12 +198,12 @@ export function RevenueDashboard({ eventId }: { eventId: string }) {
                         <div
                           className="h-full rounded-full bg-primary"
                           style={{
-                            width: `${(Math.max(0, day.revenue) / maxRevenue) * 100}%`,
+                            width: `${(Math.max(0, sale.revenue) / maxRevenue) * 100}%`,
                           }}
                         />
                       </div>
                       <span className="col-start-2 sm:col-start-auto tabular-nums sm:text-right">
-                        {vnd(day.revenue)}
+                        {formatVndCurrency(sale.revenue)}
                       </span>
                     </div>
                   ))}
@@ -206,13 +215,13 @@ export function RevenueDashboard({ eventId }: { eventId: string }) {
             <dl className="mb-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
               <Metric
                 label="Vé còn hiệu lực"
-                value={number(summary.total_sold_tickets)}
+                value={formatNumberVi(summary.total_sold_tickets)}
                 note="Vé đã bán và chưa hủy"
               />
               <Metric
-                label="Tỷ lệ check-in"
+                label="Tỷ lệ vào cổng"
                 value={`${summary.checkin_percentage.toFixed(2)}%`}
-                note={`${number(summary.total_checked_in_tickets)} vé đã vào cổng trong nhóm vé bán của kỳ`}
+                note={`${formatNumberVi(summary.total_checked_in_tickets)} vé đã vào cổng trong nhóm vé bán của kỳ`}
               />
               <Metric
                 label="Tỷ lệ hủy vé"
@@ -221,7 +230,7 @@ export function RevenueDashboard({ eventId }: { eventId: string }) {
                     ? `${data.analytics.cancellationPercentage.toFixed(2)}%`
                     : "Chưa có dữ liệu"
                 }
-                note={`${number(summary.total_cancelled_tickets)} vé đã hủy trong nhóm vé của kỳ`}
+                note={`${formatNumberVi(summary.total_cancelled_tickets)} vé đã hủy trong nhóm vé của kỳ`}
               />
             </dl>
             <div className="overflow-x-auto border-t border-border pt-4">
@@ -231,13 +240,13 @@ export function RevenueDashboard({ eventId }: { eventId: string }) {
                 </caption>
                 <thead className="border-b text-[13px] text-muted-foreground">
                   <tr>
-                    <th scope="col" className="py-3">
+                    <th scope="col" className="py-4">
                       Hạng vé
                     </th>
-                    <th scope="col" className="text-right py-3">
+                    <th scope="col" className="text-right py-4">
                       Vé còn hiệu lực
                     </th>
-                    <th scope="col" className="text-right py-3">
+                    <th scope="col" className="text-right py-4">
                       Tiền thực thu
                     </th>
                   </tr>
@@ -245,12 +254,12 @@ export function RevenueDashboard({ eventId }: { eventId: string }) {
                 <tbody>
                   {groups.ticketTypes.map((item) => (
                     <tr key={item.id} className="border-b last:border-0">
-                      <td className="py-4 pr-3">{item.name}</td>
+                      <td className="py-4 pr-4">{item.name}</td>
                       <td className="py-4 text-right tabular-nums">
-                        {number(item.sold)}
+                        {formatNumberVi(item.sold)}
                       </td>
                       <td className="py-4 text-right tabular-nums">
-                        {vnd(item.revenue)}
+                        {formatVndCurrency(item.revenue)}
                       </td>
                     </tr>
                   ))}

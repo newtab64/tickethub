@@ -51,6 +51,10 @@ export function OrganizerOperationsPage(props: OperationsPageProps) {
 function OperationsContent({ view, initialEventId = "" }: OperationsPageProps) {
   const { user, isLoading } = useSession();
   const [selected, setSelected] = useState(initialEventId);
+  function select(id: string) {
+    setSelected(id);
+    window.history.replaceState(null, "", `?eventId=${id}`);
+  }
   const events = useQuery({
     queryKey: ["organizer", user?.id, "operation-events"],
     queryFn: ({ signal }) => organizerOperationsApi.events(signal),
@@ -84,7 +88,7 @@ function OperationsContent({ view, initialEventId = "" }: OperationsPageProps) {
                   ariaLabel="Sự kiện"
                   placeholder="Chọn sự kiện"
                   value={eventId}
-                  onChange={setSelected}
+                  onChange={select}
                   options={(events.data ?? []).map(({ id, title }) => ({
                     value: id,
                     label: title,
@@ -103,7 +107,7 @@ function OperationsContent({ view, initialEventId = "" }: OperationsPageProps) {
             {navigation.map((item) => (
               <Link
                 key={item.view}
-                href={item.href}
+                href={eventId ? `${item.href}?eventId=${eventId}` : item.href}
                 aria-current={view === item.view ? "page" : undefined}
                 className={cn(
                   "inline-flex min-h-11 items-center border-b-2 text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-ring sm:text-[15px]",

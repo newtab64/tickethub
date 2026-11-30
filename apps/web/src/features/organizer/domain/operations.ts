@@ -102,12 +102,6 @@ export const ReportSchema = z.object({
   analytics: z
     .object({
       cancellationPercentage: numeric,
-      fees: z.object({
-        status: z.literal("NOT_CONFIGURED"),
-        platformFee: z.null(),
-        gatewayFee: z.null(),
-        netPayout: z.null(),
-      }),
     })
     .nullable(),
   period: z.object({
@@ -155,6 +149,7 @@ export const CheckinLogSchema = z.object({
   id: z.uuid(),
   gateId: z.uuid().nullable(),
   staffId: z.uuid(),
+  staffName: z.string().nullable(),
   method: z.string(),
   outcome: z.string(),
   reason: z.string().nullable(),
@@ -184,6 +179,27 @@ export interface ReportPeriod {
   to: string;
   ticketTypeId?: string;
   voucherCode?: string;
+}
+const rejections: Record<string, string> = {
+  TICKET_ALREADY_USED: "Vé đã được sử dụng",
+  TICKET_NOT_FOUND: "Không tìm thấy vé",
+  TICKET_NOT_ACTIVE: "Vé không còn hiệu lực",
+  TICKET_NOT_ELIGIBLE: "Vé không còn hiệu lực",
+  QR_TOKEN_EXPIRED: "Mã QR đã hết hạn",
+  INVALID_QR: "Mã QR không hợp lệ",
+  INVALID_QR_SIGNATURE: "Mã QR không hợp lệ",
+  MALFORMED_QR_TOKEN: "Mã QR không hợp lệ",
+  QR_TICKET_MISMATCH: "Mã QR không khớp với vé",
+  EVENT_NOT_ACTIVE: "Sự kiện không hoạt động",
+  CHECKIN_OUTSIDE_EVENT_WINDOW: "Ngoài giờ soát vé",
+  GATE_REQUIRED: "Chưa chọn cổng",
+  INVALID_GATE_ID: "Cổng không hợp lệ",
+  STAFF_INACTIVE: "Tài khoản nhân viên đã khóa",
+  STAFF_NOT_ASSIGNED_TO_EVENT: "Nhân viên chưa được phân công sự kiện",
+  STAFF_NOT_ASSIGNED_TO_GATE: "Nhân viên không phụ trách cổng này",
+};
+export function scanRejection(code: string): string {
+  return rejections[code] || "Không soát được vé";
 }
 export function validatePeriod(period: ReportPeriod): string | null {
   if (

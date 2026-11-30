@@ -186,6 +186,7 @@ const messages: Record<string, string> = {
   GATE_NOT_FOUND: "Cổng không thuộc sự kiện này.",
   ASSIGNMENT_NOT_FOUND: "Phân công không còn tồn tại. Vui lòng tải lại.",
 };
+const fallback = "Không thể xử lý yêu cầu. Vui lòng thử lại.";
 export function operationsError(error: unknown): string {
   if (error instanceof ApiError) {
     const message = messages[error.code] || messages[error.message];
@@ -195,14 +196,13 @@ export function operationsError(error: unknown): string {
     if (error.status === 403)
       return "Chức năng này chỉ dành cho Ban tổ chức có quyền quản lý sự kiện.";
     if (error.status === 404 || error.status === 501)
-      return "Chức năng hoặc dữ liệu chưa có trên máy chủ. Vui lòng kiểm tra phiên bản backend.";
+      return "Chưa tải được dữ liệu này. Vui lòng tải lại trang.";
     if (error.status === 422) return messages.REPORT_TOO_LARGE!;
     if (error.status === 410) return messages.EXPORT_EXPIRED!;
-    return error.message;
+    // Mã lỗi chưa dịch không đưa ra giao diện.
+    return /^[A-Z0-9_]+$/.test(error.message) ? fallback : error.message;
   }
   if (error instanceof z.ZodError)
-    return "Dữ liệu máy chủ không khớp hợp đồng API W05. Vui lòng kiểm tra phiên bản backend.";
-  return error instanceof Error
-    ? error.message
-    : "Không thể xử lý yêu cầu. Vui lòng thử lại.";
+    return "Dữ liệu nhận được bị lỗi. Vui lòng tải lại trang hoặc liên hệ hỗ trợ.";
+  return error instanceof Error ? error.message : fallback;
 }

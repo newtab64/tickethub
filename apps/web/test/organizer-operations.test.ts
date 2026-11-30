@@ -189,3 +189,15 @@ test("PR49: PENDING/EXPIRED và URL tải tương đối là hợp đồng hợp
     false,
   );
 });
+test("báo cáo nhận phí đã quyết toán từ backend", () => {
+  const fees = {
+    status: "FINALIZED",
+    platformFee: "100",
+    gatewayFee: "10",
+    netPayout: "890",
+  };
+  assert.ok(
+    ReportSchema.safeParse({ ...raw, analytics: { ...raw.analytics, fees } })
+      .success,
+  );
+});

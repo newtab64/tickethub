@@ -3,7 +3,9 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSession } from "@/features/identity";
 import { Button } from "@/shared/ui/button";
+import { formatNumberVi } from "@/shared/lib/format-vi";
 import { organizerOperationsApi as api } from "../api/organizer-operations-api";
+import { scanRejection } from "../domain/operations";
 import {
   Metric,
   OperationsDetails,
@@ -11,7 +13,6 @@ import {
   sectionTitleClass,
   QueryMessage,
   time,
-  number,
   Pagination,
 } from "./operations-shared";
 export function GateMonitoring({ eventId }: { eventId: string }) {
@@ -23,7 +24,7 @@ export function GateMonitoring({ eventId }: { eventId: string }) {
     queryFn: ({ signal }) => api.monitor(eventId, signal),
     retry: false,
     refetchInterval: (q) =>
-      live && !q.state.error
+      live
         ? Math.max(5000, q.state.data?.suggestedPollIntervalMs || 5000)
         : false,
     refetchIntervalInBackground: false,
@@ -32,8 +33,7 @@ export function GateMonitoring({ eventId }: { eventId: string }) {
     queryKey: ["organizer", user?.id, eventId, "checkins", page],
     queryFn: ({ signal }) => api.checkins(eventId, page, signal),
     retry: false,
-    refetchInterval: (q) =>
-      live && page === 1 && !q.state.error ? 5000 : false,
+    refetchInterval: live && page === 1 ? 5000 : false,
     refetchIntervalInBackground: false,
   });
   const data = query.data;
@@ -49,7 +49,7 @@ export function GateMonitoring({ eventId }: { eventId: string }) {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className={sectionTitleClass}>Theo dõi vào cổng</h2>
-            <p role="status" className="text-[15px] text-muted-foreground mt-1">
+            <p role="status" className="text-[15px] text-muted-foreground mt-2">
               {query.error || history.error
                 ? "Mất kết nối cập nhật. Dữ liệu bên dưới có thể đã cũ."
                 : live
@@ -71,6 +71,7 @@ export function GateMonitoring({ eventId }: { eventId: string }) {
               {live ? "Tạm dừng" : "Tiếp tục"}
             </Button>
             <Button
+              variant="outline"
               disabled={query.isFetching || history.isFetching}
               onClick={() => {
                 void query.refetch();
@@ -91,20 +92,20 @@ export function GateMonitoring({ eventId }: { eventId: string }) {
             <dl className="grid grid-cols-2 gap-4 border-t border-border pt-4 sm:grid-cols-4">
               <Metric
                 label="Vé đã vào cổng"
-                value={number(data.summary.checkedInTickets)}
-                note={`${data.summary.checkinPercentage.toFixed(2)}% / ${number(data.summary.validTickets)} vé còn hiệu lực`}
+                value={formatNumberVi(data.summary.checkedInTickets)}
+                note={`${data.summary.checkinPercentage.toFixed(2)}% / ${formatNumberVi(data.summary.validTickets)} vé còn hiệu lực`}
               />
               <Metric
                 label="Vé chưa vào cổng"
-                value={number(data.summary.remainingTickets)}
+                value={formatNumberVi(data.summary.remainingTickets)}
               />
               <Metric
                 label="Lượt quét thành công"
-                value={number(data.summary.successfulAttempts)}
+                value={formatNumberVi(data.summary.successfulAttempts)}
               />
               <Metric
                 label="Lượt quét bị từ chối"
-                value={number(data.summary.rejectedAttempts)}
+                value={formatNumberVi(data.summary.rejectedAttempts)}
               />
             </dl>
           </>
@@ -122,7 +123,7 @@ export function GateMonitoring({ eventId }: { eventId: string }) {
                   {gate.gateName || "Chưa xác định cổng"}
                 </h3>
                 <p className="text-[28px] font-semibold tabular-nums">
-                  {number(gate.checkedInTickets)}{" "}
+                  {formatNumberVi(gate.checkedInTickets)}{" "}
                   <span className="text-[13px] font-normal">vé đã vào</span>
                 </p>
                 <p className="text-[13px] text-muted-foreground">
@@ -152,7 +153,7 @@ export function GateMonitoring({ eventId }: { eventId: string }) {
             <table className="w-full text-[15px] text-left">
               <thead>
                 <tr>
-                  <th scope="col" className="pb-3">
+                  <th scope="col" className="pb-4">
                     Giờ Việt Nam
                   </th>
                   <th scope="col">Thành công</th>
@@ -162,7 +163,7 @@ export function GateMonitoring({ eventId }: { eventId: string }) {
               <tbody>
                 {data.timelineLast24Hours.map((row) => (
                   <tr key={row.hour} className="border-t">
-                    <td className="py-3">{time(row.hour)}</td>
+                    <td className="py-4">{time(row.hour)}</td>
                     <td>{row.successfulAttempts}</td>
                     <td>{row.rejectedAttempts}</td>
                   </tr>
@@ -170,7 +171,7 @@ export function GateMonitoring({ eventId }: { eventId: string }) {
               </tbody>
             </table>
             {!data.timelineLast24Hours.length && (
-              <p className="text-[15px] text-muted-foreground py-5">
+              <p className="text-[15px] text-muted-foreground py-4">
                 Chưa có lượt quét trong 24 giờ gần nhất.
               </p>
             )}
@@ -193,11 +194,11 @@ export function GateMonitoring({ eventId }: { eventId: string }) {
                 {[
                   "Thời gian",
                   "Cổng",
-                  "Mã nhân viên",
+                  "Nhân viên",
                   "Phương thức",
                   "Kết quả",
                 ].map((name) => (
-                  <th key={name} scope="col" className="py-3 pr-4">
+                  <th key={name} scope="col" className="py-4 pr-4">
                     {name}
                   </th>
                 ))}
@@ -206,19 +207,13 @@ export function GateMonitoring({ eventId }: { eventId: string }) {
             <tbody>
               {history.data.data.map((scan) => (
                 <tr key={scan.id} className="border-b last:border-0">
-                  <td className="py-3 pr-4 whitespace-nowrap">
+                  <td className="py-4 pr-4 whitespace-nowrap">
                     {time(scan.checkedInAt)}
                   </td>
                   <td className="pr-4">{gateName(scan.gateId)}</td>
+                  <td className="pr-4">{scan.staffName || "Không rõ"}</td>
                   <td className="pr-4">
-                    <span title={scan.staffId}>{scan.staffId.slice(0, 8)}</span>
-                  </td>
-                  <td className="pr-4">
-                    {scan.method === "QR"
-                      ? "QR"
-                      : scan.method === "MANUAL"
-                        ? "Thủ công"
-                        : scan.method}
+                    {scan.method === "MANUAL" ? "Thủ công" : "Quét mã QR"}
                   </td>
                   <td>
                     <span
@@ -230,10 +225,11 @@ export function GateMonitoring({ eventId }: { eventId: string }) {
                     >
                       {scan.outcome === "SUCCESS" ? "Thành công" : "Bị từ chối"}
                     </span>
-                    {scan.errorCode &&
-                      scan.errorCode !== "TICKET_ALREADY_USED" && (
-                        <p className="text-[13px]">{scan.errorCode}</p>
-                      )}
+                    {scan.errorCode && (
+                      <p className="text-[13px]">
+                        {scanRejection(scan.errorCode)}
+                      </p>
+                    )}
                   </td>
                 </tr>
               ))}
