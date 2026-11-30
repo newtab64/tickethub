@@ -566,20 +566,20 @@ function DetailPanel({
         ))}
         {org?.businessLicenseUrl &&
           /^https?:\/\//i.test(org.businessLicenseUrl) && (
-          <>
-            <dt className="text-muted-foreground">Giấy phép KD</dt>
-            <dd>
-              <a
-                href={org.businessLicenseUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary hover:underline font-medium"
-              >
-                Mở tệp đính kèm
-              </a>
-            </dd>
-          </>
-        )}
+            <>
+              <dt className="text-muted-foreground">Giấy phép KD</dt>
+              <dd>
+                <a
+                  href={org.businessLicenseUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary hover:underline font-medium"
+                >
+                  Mở tệp đính kèm
+                </a>
+              </dd>
+            </>
+          )}
       </dl>
 
       {row.pending && (

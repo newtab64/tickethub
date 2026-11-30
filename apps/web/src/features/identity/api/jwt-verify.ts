@@ -63,10 +63,7 @@ export async function verifyJwt(
     );
     const payload = JSON.parse(payloadJson) as VerifiedJwtPayload;
 
-    if (
-      typeof payload.exp !== "number" ||
-      Date.now() >= payload.exp * 1000
-    ) {
+    if (typeof payload.exp !== "number" || Date.now() >= payload.exp * 1000) {
       return null;
     }
 

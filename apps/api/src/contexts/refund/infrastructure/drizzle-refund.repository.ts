@@ -88,7 +88,10 @@ export class DrizzleRefundQuery implements RefundQueryPort {
   ): Promise<RefundableTicket[]> {
     const [rows, prices] = await Promise.all([
       db.query.tickets.findMany({
-        where: and(eq(tickets.orderId, orderId), inArray(tickets.id, ticketIds)),
+        where: and(
+          eq(tickets.orderId, orderId),
+          inArray(tickets.id, ticketIds),
+        ),
         with: { ticketType: true, seat: true },
       }),
       snapshotPrices(db, orderId),
