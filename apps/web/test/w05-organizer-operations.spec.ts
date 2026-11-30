@@ -710,7 +710,7 @@ test("giữ sự kiện đã chọn khi chuyển tab và tải lại", async ({ 
   await expect(picker).toHaveText("Sự kiện thứ hai");
   await page
     .getByRole("navigation", { name: "Vận hành sự kiện" })
-    .getByRole("link", { name: "Nhân viên soát vé" })
+    .getByRole("link", { name: "Nhân viên", exact: true })
     .click();
   await expect(page).toHaveURL(`/organizer/staff?eventId=${secondId}`);
   await expect(picker).toHaveText("Sự kiện thứ hai");
@@ -729,21 +729,32 @@ test("báo cáo ghi thời điểm cập nhật, ngày kiểu Việt Nam, một 
     page.getByRole("button", { name: "Áp dụng", exact: true }),
   ).toHaveAttribute("data-variant", "outline");
 });
-for (const width of [320, 390]) {
-  test(`header Ban tổ chức không vỡ ở ${width}px`, async ({ page }) => {
+for (const width of [320, 390, 1280]) {
+  test(`header Ban tổ chức dạng viên thuốc ở ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/organizer/events");
-    const link = page.getByRole("link", { name: "Báo cáo", exact: true });
-    await expect(link).toBeVisible();
-    expect((await link.boundingBox())!.height).toBeLessThanOrEqual(44);
-    const header = page.getByRole("banner").first();
-    expect(
-      await header.evaluate((el) => el.scrollWidth <= el.clientWidth),
-    ).toBeTruthy();
+    const nav = page.getByRole("navigation", { name: "Điều hướng chính" });
+    await expect(nav.getByRole("link", { name: "Vận hành" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Tạo sự kiện" })).toBeVisible();
+    await expect(nav.getByRole("button", { name: "Tài khoản" })).toBeVisible();
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBeTruthy();
+    // Logo là ngoại lệ của vùng chạm.
+    for (const el of await nav
+      .locator('a:not([href="/"]), button:visible')
+      .all())
+      expect((await el.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.goto("/organizer/staff");
+    await expect(nav.getByRole("link", { name: "Vận hành" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(nav.getByRole("link", { name: "Tạo sự kiện" })).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Vận hành" }),
+    ).toBeVisible();
   });
 }

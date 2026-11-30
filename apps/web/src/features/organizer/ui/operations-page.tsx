@@ -18,20 +18,17 @@ const navigation = [
   {
     view: "reports",
     href: "/organizer/dashboard",
-    label: "Báo cáo doanh thu",
-    shortLabel: "Doanh thu",
+    label: "Doanh thu",
   },
   {
     view: "staff",
     href: "/organizer/staff",
-    label: "Nhân viên soát vé",
-    shortLabel: "Nhân viên",
+    label: "Nhân viên",
   },
   {
     view: "monitor",
     href: "/organizer/gate-monitor",
     label: "Giám sát cổng",
-    shortLabel: "Giám sát",
   },
 ] as const;
 
@@ -79,7 +76,7 @@ function OperationsContent({ view, initialEventId = "" }: OperationsPageProps) {
         <div className="space-y-4">
           <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <h1 className="text-[28px] font-semibold tracking-tight">
-              {title}
+              Vận hành
             </h1>
             {Boolean(events.data?.length) && (
               <div className="grid w-full min-w-0 gap-2 sm:max-w-xs">
@@ -110,14 +107,13 @@ function OperationsContent({ view, initialEventId = "" }: OperationsPageProps) {
                 href={eventId ? `${item.href}?eventId=${eventId}` : item.href}
                 aria-current={view === item.view ? "page" : undefined}
                 className={cn(
-                  "inline-flex min-h-11 items-center border-b-2 text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-ring sm:text-[15px]",
+                  "inline-flex min-h-11 items-center border-b-2 text-[13px] font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-ring sm:text-[15px]",
                   view === item.view
                     ? "border-primary text-primary"
                     : "border-transparent text-muted-foreground hover:text-foreground",
                 )}
               >
-                <span className="sm:hidden">{item.shortLabel}</span>
-                <span className="hidden sm:inline">{item.label}</span>
+                {item.label}
               </Link>
             ))}
           </nav>
