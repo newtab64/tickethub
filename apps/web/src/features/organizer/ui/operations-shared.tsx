@@ -23,6 +23,14 @@ export const clock = (value: string) =>
     timeZone: "Asia/Ho_Chi_Minh",
   }).format(new Date(value));
 
+export const vietnamDate = (value: string) =>
+  new Intl.DateTimeFormat("vi-VN", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone: "Asia/Ho_Chi_Minh",
+  }).format(new Date(value));
+
 export function QueryMessage({
   loading,
   error,
@@ -106,7 +114,12 @@ export function OperationsDialog({
         className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
         {...(description ? {} : { "aria-describedby": undefined })}
         onEscapeKeyDown={(event) => {
-          if (document.activeElement?.getAttribute("aria-expanded") === "true")
+          const content = event.target as Element | null;
+          if (
+            content
+              ?.closest('[data-slot="dialog-content"]')
+              ?.querySelector('[aria-expanded="true"]')
+          )
             event.preventDefault();
         }}
       >

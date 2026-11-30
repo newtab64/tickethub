@@ -753,6 +753,9 @@ test("biểu đồ chỉ hiện 14 ngày có doanh thu gần nhất", async ({ p
   const chart = page.getByRole("img", { name: /Doanh thu theo ngày/ });
   await expect(chart.locator(":scope > div")).toHaveCount(14);
   await expect(chart).toHaveAccessibleName(/07\/10\/2026.*20\/10\/2026/);
+  await expect(
+    page.getByText("14 ngày có doanh thu gần nhất · chưa trừ hoàn tiền"),
+  ).toBeVisible();
 });
 test("nhân viên: một trang thì có số lượng, danh sách cổng và hộp thoại", async ({
   page,
@@ -888,6 +891,146 @@ test("giám sát: lần tải đầu lỗi thì tự hồi phục, 0 vé và xem
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBeTruthy();
+});
+test("lọc báo cáo: Esc đóng lịch, giữ dữ liệu; lịch vừa màn 320px", async ({
+  page,
+}) => {
+  await reportFixture(page);
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/organizer/dashboard");
+  await button(page, "Tùy chọn").click();
+  const dialog = page.getByRole("dialog", { name: "Lọc báo cáo" });
+  const voucher = page.getByLabel("Mã voucher", { exact: true });
+  await voucher.fill("summer");
+  const calendar = page.getByRole("dialog", { name: "Lịch chọn ngày" });
+  await button(page, "Từ ngày").click();
+  const box = (await calendar.boundingBox())!;
+  const outer = (await dialog.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(outer.x + outer.width);
+  expect(
+    await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBeTruthy();
+  // Tiêu điểm còn ở ô.
+  await page.keyboard.press("Escape");
+  await expect(calendar).toHaveCount(0);
+  await expect(voucher).toHaveValue("summer");
+  // Tiêu điểm nằm trong lịch.
+  await button(page, "Từ ngày").click();
+  await button(page, "Tháng sau").click();
+  await page.keyboard.press("Escape");
+  await expect(calendar).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await expect(button(page, "Từ ngày")).toBeFocused();
+  await expect(voucher).toHaveValue("summer");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+});
+test("giám sát: ngắt mạng thì cảnh báo, có mạng lại tự hết", async ({
+  page,
+  context,
+}) => {
+  let offline = false;
+  await page.route(`${base}/${eventId}/checkins**`, (r) => {
+    if (offline) return r.abort("internetdisconnected");
+    const summary = r.request().url().includes("summary");
+    return r.fulfill({
+      json: {
+        success: true,
+        data: summary
+          ? {
+              eventId,
+              generatedAt: stamp,
+              suggestedPollIntervalMs: 5000,
+              summary: {
+                validTickets: 4,
+                checkedInTickets: 2,
+                remainingTickets: 2,
+                successfulAttempts: 2,
+                rejectedAttempts: 0,
+                checkinPercentage: 50,
+              },
+              gates: [],
+              timelineLast24Hours: [],
+            }
+          : [],
+        meta,
+      },
+    });
+  });
+  await page.goto("/organizer/gate-monitor");
+  await expect(page.getByRole("progressbar")).toBeVisible();
+  const stale = page.getByText(
+    "Mất kết nối cập nhật. Dữ liệu bên dưới có thể đã cũ.",
+  );
+  offline = true;
+  await context.setOffline(true);
+  await expect(stale).toBeVisible({ timeout: 12000 });
+  offline = false;
+  await context.setOffline(false);
+  await expect(stale).toHaveCount(0, { timeout: 12000 });
+});
+test.describe("trình duyệt ở múi giờ khác", () => {
+  test.use({ timezoneId: "America/Los_Angeles" });
+  test("giám sát: lỗi trang 2 có đường thử lại, ngày giờ cùng giờ Việt Nam", async ({
+    page,
+  }) => {
+    let fail = true;
+    await page.route(`${base}/${eventId}/checkins?*`, (r) => {
+      const p = Number(new URL(r.request().url()).searchParams.get("page"));
+      if (p === 2 && fail)
+        return r.fulfill({ status: 503, json: { message: "Tạm ngừng" } });
+      return r.fulfill({
+        json: {
+          success: true,
+          data: [
+            {
+              id: jobId,
+              gateId: null,
+              staffId,
+              staffName: `Trang ${p}`,
+              method: "QR",
+              outcome: "SUCCESS",
+              reason: null,
+              errorCode: null,
+              checkedInAt: stamp,
+            },
+          ],
+          meta: { ...meta, page: p, hasMore: p === 1 },
+        },
+      });
+    });
+    await page.goto("/organizer/gate-monitor");
+    const history = page.getByRole("list", { name: "Lượt quét gần đây" });
+    await expect(history).toContainText("10:00:00");
+    await expect(history).toContainText("06/11/2026");
+    await button(page, "Xem tất cả").click();
+    await button(page, "Trang sau").click();
+    await expect(button(page, "Về trang đầu")).toBeVisible();
+    fail = false;
+    await button(page, "Thử lại").last().click();
+    await expect(history).toContainText("Trang 2");
+    await expect(button(page, "Trang trước")).toBeEnabled();
+  });
+});
+test("liên kết trong email mở hộp thoại tệp đã tạo", async ({ page }) => {
+  await reportFixture(page);
+  await page.goto(`/organizer/events/${eventId}/stats?exportId=${jobId}`);
+  await expect(
+    page.getByRole("dialog", { name: "Xuất báo cáo" }),
+  ).toBeVisible();
+});
+test("nhân viên đã khóa vẫn bỏ phân công được", async ({ page }) => {
+  const changes = await staffFixture(page);
+  await page.route(`${staffBase}?*`, (r) =>
+    r.fulfill({
+      json: { success: true, data: [{ ...staff, status: "LOCKED" }], meta },
+    }),
+  );
+  await page.goto("/organizer/staff");
+  await page.getByRole("combobox", { name: "Cổng của Nhân viên A" }).click();
+  await expect(page.getByRole("option")).toHaveText(["Bỏ phân công", "Cổng A"]);
+  await page.getByRole("option", { name: "Bỏ phân công" }).click();
+  await expect.poll(() => changes.map((c) => c.path)).toEqual(["unassign"]);
 });
 for (const width of [320, 390, 1280]) {
   test(`header Ban tổ chức dạng viên thuốc ở ${width}px`, async ({ page }) => {

@@ -149,14 +149,18 @@ export function StaffManagement({ eventId }: { eventId: string }) {
                       ...(staff.gateId
                         ? [{ value: "", label: "Bỏ phân công" }]
                         : []),
-                      ...data.gates.map((gate) => ({
-                        value: gate.id,
-                        label: gate.name,
-                      })),
+                      // Đã khóa thì chỉ còn bỏ phân công.
+                      ...data.gates
+                        .filter(
+                          (gate) =>
+                            staff.status === "ACTIVE" ||
+                            gate.id === staff.gateId,
+                        )
+                        .map((gate) => ({ value: gate.id, label: gate.name })),
                     ]}
                     disabled={
                       assign.isPending ||
-                      staff.status === "LOCKED" ||
+                      (staff.status === "LOCKED" && !staff.gateId) ||
                       !data.gates.length
                     }
                     onChange={(gateId) => {

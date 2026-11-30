@@ -35,7 +35,12 @@ type Props = {
 };
 
 export function ReportExports(props: Props) {
-  const [open, setOpen] = useState(false);
+  // Email báo xuất xong dẫn tới ?exportId=: mở sẵn danh sách tệp.
+  const [open, setOpen] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).has("exportId"),
+  );
   return (
     <>
       <Button className="w-full sm:w-auto" onClick={() => setOpen(true)}>

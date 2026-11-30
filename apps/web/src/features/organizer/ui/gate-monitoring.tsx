@@ -1,20 +1,18 @@
 "use client";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useSession } from "@/features/identity";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
-import { formatDateVi, formatNumberVi } from "@/shared/lib/format-vi";
-import {
-  organizerOperationsApi as api,
-  operationsError,
-} from "../api/organizer-operations-api";
+import { formatNumberVi } from "@/shared/lib/format-vi";
+import { organizerOperationsApi as api } from "../api/organizer-operations-api";
 import { checkInPercent, scanRejection } from "../domain/operations";
 import {
   panelClass,
   sectionTitleClass,
   QueryMessage,
   clock,
+  vietnamDate,
   Pagination,
 } from "./operations-shared";
 
@@ -29,6 +27,8 @@ export function GateMonitoring({ eventId }: { eventId: string }) {
     queryKey: ["organizer", user?.id, eventId, "gate-monitor"],
     queryFn: ({ signal }) => api.monitor(eventId, signal),
     retry: false,
+    // Mất mạng phải thành lỗi để hiện cảnh báo, không tạm dừng trong im lặng.
+    networkMode: "always",
     refetchInterval: (q) =>
       Math.max(POLL_MS, q.state.data?.suggestedPollIntervalMs || POLL_MS),
     refetchIntervalInBackground: false,
@@ -37,6 +37,8 @@ export function GateMonitoring({ eventId }: { eventId: string }) {
     queryKey: ["organizer", user?.id, eventId, "checkins", page],
     queryFn: ({ signal }) => api.checkins(eventId, page, signal),
     retry: false,
+    networkMode: "always",
+    placeholderData: keepPreviousData,
     refetchInterval: page === 1 ? POLL_MS : false,
     refetchIntervalInBackground: false,
   });
@@ -144,9 +146,18 @@ export function GateMonitoring({ eventId }: { eventId: string }) {
         </>
       )}
       {history.error && !history.data && (
-        <p role="alert" className={cn(panelClass, "text-destructive")}>
-          {operationsError(history.error)}
-        </p>
+        <>
+          <QueryMessage
+            loading={false}
+            error={history.error}
+            retry={() => void history.refetch()}
+          />
+          {page > 1 && (
+            <Button variant="link" onClick={() => setPage(1)}>
+              Về trang đầu
+            </Button>
+          )}
+        </>
       )}
       {history.data && (
         <section className={panelClass}>
@@ -180,7 +191,7 @@ export function GateMonitoring({ eventId }: { eventId: string }) {
                 <p className="shrink-0 text-right text-[13px] text-muted-foreground tabular-nums">
                   {clock(scan.checkedInAt)}
                   <br />
-                  {formatDateVi(scan.checkedInAt)}
+                  {vietnamDate(scan.checkedInAt)}
                 </p>
               </li>
             ))}

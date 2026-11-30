@@ -158,7 +158,15 @@ export function RevenueDashboard({ eventId }: { eventId: string }) {
               ))}
             </dl>
             <div className="space-y-4">
-              <h2 className={sectionTitleClass}>Doanh thu theo ngày</h2>
+              <div>
+                <h2 className={sectionTitleClass}>Doanh thu theo ngày</h2>
+                <p className="text-[13px] text-muted-foreground">
+                  {groups.daily.length > CHART_DAYS
+                    ? `${CHART_DAYS} ngày có doanh thu gần nhất`
+                    : "Chỉ các ngày có doanh thu"}{" "}
+                  · chưa trừ hoàn tiền
+                </p>
+              </div>
               {!days.length ? (
                 <p className="text-[15px] text-muted-foreground">
                   Chưa có khoản thu trong khoảng thời gian này.
