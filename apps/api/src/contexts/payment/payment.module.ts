@@ -1,3 +1,9 @@
+import { env } from "../../config/env.config";
+import { isAllowedIp, parseIpAllowlist } from "../../config/ip-allowlist";
+import { QueryVnpayPaymentUseCase } from "./application/query-vnpay-payment.use-case";
+import type Redis from "ioredis";
+import { REDIS_CLIENT, RedisModule } from "../../database/redis.module";
+import { createVnpayQueryLimit } from "./infrastructure/redis-vnpay-query-limit";
 import { Module } from "@nestjs/common";
 import { EventModule } from "../event/event.module";
 import { EventReadModel } from "../event/application/event-read-model";
@@ -6,7 +12,10 @@ import { CreateVnpayPaymentUseCase } from "./application/create-vnpay-payment.us
 import { PreviewVnpayIpnUseCase } from "./application/preview-vnpay-ipn.use-case";
 import { ProcessVnpayIpnUseCase } from "./application/process-vnpay-ipn.use-case";
 import { PaymentController } from "./interface/payment.controller";
-import { VnpayIpnController } from "./interface/vnpay-ipn.controller";
+import {
+  IPN_SOURCE_POLICY,
+  VnpayIpnController,
+} from "./interface/vnpay-ipn.controller";
 import { VnpayIpnPreviewController } from "./interface/vnpay-ipn.preview.controller";
 import { createPaymentUseCases } from "./payment.composition";
 
@@ -14,7 +23,7 @@ const PAYMENT_USE_CASES = Symbol("PAYMENT_USE_CASES");
 type PaymentUseCases = ReturnType<typeof createPaymentUseCases>;
 
 @Module({
-  imports: [EventModule],
+  imports: [EventModule, RedisModule],
   controllers: [
     PaymentController,
     VnpayIpnPreviewController,
@@ -22,10 +31,26 @@ type PaymentUseCases = ReturnType<typeof createPaymentUseCases>;
   ],
   providers: [
     {
+      provide: IPN_SOURCE_POLICY,
+      useFactory: () => {
+        const allowlist = parseIpAllowlist(env.VNPAY_IPN_ALLOWED_CIDRS);
+        return (ip: string) =>
+          (!env.VNPAY_IPN_ALLOWED_CIDRS && env.NODE_ENV !== "production") ||
+          isAllowedIp(allowlist, ip);
+      },
+    },
+    {
       provide: PAYMENT_USE_CASES,
-      useFactory: (cache?: EventReadModel, stream?: SeatStreamService) =>
-        createPaymentUseCases(cache, stream),
+      useFactory: (
+        redis: Redis,
+        cache?: EventReadModel,
+        stream?: SeatStreamService,
+      ) =>
+        createPaymentUseCases(cache, stream, {
+          takeQuerySlot: createVnpayQueryLimit(redis),
+        }),
       inject: [
+        REDIS_CLIENT,
         { token: EventReadModel, optional: true },
         { token: SeatStreamService, optional: true },
       ],
@@ -33,6 +58,11 @@ type PaymentUseCases = ReturnType<typeof createPaymentUseCases>;
     {
       provide: CreateVnpayPaymentUseCase,
       useFactory: (u: PaymentUseCases) => u.createPayment,
+      inject: [PAYMENT_USE_CASES],
+    },
+    {
+      provide: QueryVnpayPaymentUseCase,
+      useFactory: (u: PaymentUseCases) => u.queryVnpay,
       inject: [PAYMENT_USE_CASES],
     },
     {

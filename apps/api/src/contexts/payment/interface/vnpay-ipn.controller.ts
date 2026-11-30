@@ -1,14 +1,18 @@
+import { paymentSignal } from "../../../monitoring/payment-monitoring";
 import {
   Controller,
   Get,
   Inject,
-  Logger,
+  Ip,
+  Optional,
   NotFoundException,
   Query,
 } from "@nestjs/common";
 
 import { ProcessVnpayIpnUseCase } from "../application/process-vnpay-ipn.use-case";
 import type { IpnDecision } from "../domain/ipn-decision";
+
+export const IPN_SOURCE_POLICY = Symbol("IPN_SOURCE_POLICY");
 
 export function toVnpayResponse(decision: IpnDecision) {
   switch (decision) {
@@ -37,18 +41,22 @@ export function toVnpayResponse(decision: IpnDecision) {
 
 @Controller("api/v1/payments/vnpay")
 export class VnpayIpnController {
-  private readonly logger = new Logger(VnpayIpnController.name);
-
   constructor(
     @Inject(ProcessVnpayIpnUseCase)
     private readonly ipnService: ProcessVnpayIpnUseCase,
+    @Optional()
+    @Inject(IPN_SOURCE_POLICY)
+    private readonly sourceAllowed?: (ip: string) => boolean,
   ) {}
 
   @Get("ipn")
-  async receive(@Query() query: Record<string, unknown>) {
+  async receive(@Query() query: Record<string, unknown>, @Ip() ip: string) {
     // VNPay IPN chi duoc xu ly khi feature flag duoc bat.
     // Mac dinh tat tren tat ca moi truong.
-    if (process.env.ENABLE_VNPAY_IPN_PROCESSING !== "true") {
+    if (
+      process.env.ENABLE_VNPAY_IPN_PROCESSING !== "true" ||
+      (this.sourceAllowed && !this.sourceAllowed(ip))
+    ) {
       throw new NotFoundException();
     }
     const params: Record<string, string> = {};
@@ -61,22 +69,30 @@ export class VnpayIpnController {
       params[key] = value;
     }
 
+    // Đủ để lần ra giao dịch; chữ ký không bao giờ vào log.
+    const transactionRef = params.vnp_TxnRef ?? "unknown";
     try {
       const decision = await this.ipnService.process(params);
 
-      if (decision === "MANUAL_REVIEW") {
-        this.logger.warn(
-          `VNPay transaction needs review: ${params.vnp_TxnRef ?? "unknown"}`,
-        );
-      }
-
+      if (
+        ["MANUAL_REVIEW", "INVALID_SIGNATURE", "AMOUNT_MISMATCH"].includes(
+          decision,
+        )
+      )
+        paymentSignal("vnpay.ipn.review_required", "warning", {
+          decision,
+          transactionRef,
+        });
       return toVnpayResponse(decision);
     } catch (error) {
-      this.logger.error(
-        "VNPay IPN processing failed",
-        error instanceof Error ? error.stack : String(error),
-      );
-
+      const detail =
+        error instanceof Error ? (error.stack ?? error.message) : String(error);
+      paymentSignal("vnpay.ipn.processing_failed", "error", {
+        transactionRef,
+        error: params.vnp_SecureHash
+          ? detail.replaceAll(params.vnp_SecureHash, "[redacted]")
+          : detail,
+      });
       return {
         RspCode: "99",
         Message: "Unknown error",

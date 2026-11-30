@@ -16,6 +16,7 @@ import {
   assertReleasable,
   assertStandingAvailable,
   assertTicketTypesExist,
+  assertTicketTypesOnSale,
   assertWithinTicketLimit,
   classifyItems,
   generateOrderCode,
@@ -76,6 +77,7 @@ export class BookingCommands {
     const typeRows = await this.reader.findTicketTypes(dto.eventId, typeIds);
     const types = new Map(typeRows.map((tt) => [tt.id, tt]));
     assertTicketTypesExist(dto.items, types);
+    assertTicketTypesOnSale(dto.items, types, new Date());
 
     const { explicitSeated, autoSeated, standing } = classifyItems(
       dto.items,
@@ -86,6 +88,7 @@ export class BookingCommands {
     const sortedExplicitSeatIds = [...explicitSeatIds].sort();
 
     const result = await this.unitOfWork.run(async (tx) => {
+      assertEventOnSale(await tx.lockEventForBooking(dto.eventId));
       const now = new Date();
       const expiresAt = new Date(now.getTime() + HOLD_DURATION_MS);
       const draft = new HoldDraft();

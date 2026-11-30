@@ -1,3 +1,4 @@
+import { ActiveSettlementAdminGuard } from "./active-settlement-admin.guard";
 import {
   Controller,
   Get,
@@ -32,10 +33,19 @@ import {
   GeneratePayoutSchema,
   HoldPayoutSchema,
 } from "@tickethub/shared";
-import { extractAuditMeta } from "../../../shared-kernel/audit-meta";
+
+function extractAuditMeta(req: FastifyRequest) {
+  const ipAddress = req.ip || null;
+  const userAgent =
+    typeof req.headers["user-agent"] === "string"
+      ? req.headers["user-agent"].slice(0, 255)
+      : null;
+
+  return { ipAddress, userAgent };
+}
 
 @Controller("api/v1/admin")
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, ActiveSettlementAdminGuard)
 @Roles(UserRole.ADMIN)
 export class AdminPayoutsController {
   constructor(

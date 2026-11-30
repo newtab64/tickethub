@@ -8,7 +8,7 @@ export default function OrganizerLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen flex flex-col bg-muted/30 text-foreground">
+    <div className="min-h-screen flex flex-col bg-muted/30 text-foreground has-[[data-organizer-operations]]:bg-checkout-page">
       {/* Primary Organizer Header */}
       <OrganizerHeader />
 
@@ -27,7 +27,7 @@ export default function OrganizerLayout({
               •
             </span>
             <Link
-              href="/privacy"
+              href="/faq?tab=privacy"
               className="hover:text-foreground transition-colors"
             >
               Chính sách bảo mật
@@ -36,7 +36,7 @@ export default function OrganizerLayout({
               •
             </span>
             <Link
-              href="/support"
+              href="/faq"
               className="hover:text-foreground transition-colors"
             >
               Trung tâm hỗ trợ

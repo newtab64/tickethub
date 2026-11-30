@@ -54,27 +54,16 @@ async function sumRefunded(reader: DbReader, orderId: string) {
   return rows.reduce((sum, r) => sum + Number(r.amount), 0);
 }
 
-async function loadOrderUnitPrices(reader: DbReader, orderId: string) {
-  const items = await reader
+async function snapshotPrices(reader: DbReader, orderId: string) {
+  const rows = await reader
     .select({
       seatId: orderItems.seatId,
-      ticketTypeId: orderItems.ticketTypeId,
-      unitPrice: orderItems.unitPrice,
+      typeId: orderItems.ticketTypeId,
+      price: orderItems.unitPrice,
     })
     .from(orderItems)
     .where(eq(orderItems.orderId, orderId));
-
-  const bySeat = new Map<string, number>();
-  const byTicketType = new Map<string, number>();
-  for (const item of items) {
-    const price = Number(item.unitPrice || 0);
-    if (item.seatId) {
-      bySeat.set(item.seatId, price);
-    } else if (!byTicketType.has(item.ticketTypeId)) {
-      byTicketType.set(item.ticketTypeId, price);
-    }
-  }
-  return { bySeat, byTicketType };
+  return new Map(rows.map((row) => [row.seatId ?? row.typeId, row.price]));
 }
 
 export class DrizzleRefundQuery implements RefundQueryPort {
@@ -102,25 +91,22 @@ export class DrizzleRefundQuery implements RefundQueryPort {
         where: and(eq(tickets.orderId, orderId), inArray(tickets.id, ticketIds)),
         with: { ticketType: true, seat: true },
       }),
-      loadOrderUnitPrices(db, orderId),
+      snapshotPrices(db, orderId),
     ]);
-    return rows.map((t) => {
-      const historicalPrice =
-        (t.seatId ? prices.bySeat.get(t.seatId) : undefined) ??
-        prices.byTicketType.get(t.ticketTypeId);
-      return {
-        id: t.id,
-        ticketCode: t.ticketCode,
-        status: t.status,
-        ticketTypeId: t.ticketTypeId,
-        seatId: t.seatId,
-        eventId: t.eventId,
-        unitPrice: historicalPrice ?? Number(t.ticketType?.price || 0),
-        seatLabel: t.seat
-          ? `Hàng ${t.seat.rowLabel} - Ghế ${t.seat.seatNumber}`
-          : t.ticketType?.name || "GA",
-      };
-    });
+    return rows.map((t) => ({
+      id: t.id,
+      ticketCode: t.ticketCode,
+      status: t.status,
+      ticketTypeId: t.ticketTypeId,
+      seatId: t.seatId,
+      eventId: t.eventId,
+      unitPrice: Number(
+        prices.get(t.seatId ?? t.ticketTypeId) ?? t.ticketType?.price ?? 0,
+      ),
+      seatLabel: t.seat
+        ? `Hàng ${t.seat.rowLabel} - Ghế ${t.seat.seatNumber}`
+        : t.ticketType?.name || "GA",
+    }));
   }
 
   sumRefundedAmount(orderId: string) {
@@ -177,25 +163,24 @@ class DrizzleRefundTransaction implements RefundTransaction {
             rows.map((t) => t.ticketTypeId),
           ),
         ),
-      loadOrderUnitPrices(this.tx, orderId),
+      snapshotPrices(this.tx, orderId),
     ]);
     const priceByType = new Map(ttRows.map((tt) => [tt.id, tt.price]));
 
-    return rows.map((t) => {
-      const historicalPrice =
-        (t.seatId ? prices.bySeat.get(t.seatId) : undefined) ??
-        prices.byTicketType.get(t.ticketTypeId);
-      return {
-        id: t.id,
-        ticketCode: t.ticketCode,
-        status: t.status,
-        ticketTypeId: t.ticketTypeId,
-        seatId: t.seatId,
-        eventId: t.eventId,
-        unitPrice: historicalPrice ?? Number(priceByType.get(t.ticketTypeId) || 0),
-        seatLabel: "GA",
-      };
-    });
+    return rows.map((t) => ({
+      id: t.id,
+      ticketCode: t.ticketCode,
+      status: t.status,
+      ticketTypeId: t.ticketTypeId,
+      seatId: t.seatId,
+      eventId: t.eventId,
+      unitPrice: Number(
+        prices.get(t.seatId ?? t.ticketTypeId) ??
+          priceByType.get(t.ticketTypeId) ??
+          0,
+      ),
+      seatLabel: "GA",
+    }));
   }
 
   async findEvent(eventId: string): Promise<RefundEventInfo | null> {

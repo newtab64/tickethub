@@ -7,6 +7,7 @@ import {
   seats,
   gates,
   eventStaff,
+  organizerStaff,
   venues,
   venueLayouts,
 } from "./schema";
@@ -18,6 +19,18 @@ import {
   RefundPolicyType,
   SeatStatus,
 } from "@tickethub/shared";
+import { eq } from "drizzle-orm";
+import { seedCatalog } from "./seed-catalog";
+
+async function seedSampleCatalog() {
+  const [profile] = await db
+    .select({ id: organizerProfiles.id })
+    .from(organizerProfiles)
+    .innerJoin(users, eq(users.id, organizerProfiles.userId))
+    .where(eq(users.email, "organizer@tickethub.vn"));
+  if (!profile) throw new Error("Seed organizer profile not found");
+  await seedCatalog(profile.id);
+}
 
 async function seed() {
   console.log("Seeding initial database records...");
@@ -78,7 +91,8 @@ async function seed() {
     .onConflictDoNothing();
 
   if (!organizerUser) {
-    console.log("Seed data already present. Skipping insertion.");
+    console.log("Base seed data already present. Updating sample events.");
+    await seedSampleCatalog();
     await sqlClient.end();
     return;
   }
@@ -227,6 +241,11 @@ async function seed() {
 
   // 7. Event Staff
   if (staffUser) {
+    // Nhân viên phải thuộc Ban tổ chức thì mới hiện trong danh sách quản lý.
+    await db
+      .insert(organizerStaff)
+      .values({ userId: staffUser.id, organizerId: orgProfile.id })
+      .onConflictDoNothing();
     await db.insert(eventStaff).values({
       eventId: sampleEvent.id,
       userId: staffUser.id,
@@ -411,6 +430,8 @@ async function seed() {
       ])
       .onConflictDoNothing();
   }
+
+  await seedSampleCatalog();
 
   console.log("Database seeded successfully.");
   await sqlClient.end();

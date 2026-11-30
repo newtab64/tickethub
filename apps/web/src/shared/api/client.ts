@@ -44,6 +44,7 @@ export function getAccessToken(): string | null {
 export interface ApiStandardResponse<T> {
   success: boolean;
   data: T;
+  message?: string;
   error?: {
     code: string;
     message: string;
@@ -71,7 +72,7 @@ export class ApiError extends Error {
  * Tự động gọi /auth/refresh bằng HTTP-Only Cookie khi Access Token hết hạn.
  * Dùng cơ chế khóa (mutex) refreshPromise để tránh gọi trùng nhiều lần cùng lúc.
  */
-async function refreshAccessToken(): Promise<string | null> {
+export async function refreshAccessToken(): Promise<string | null> {
   if (refreshPromise) return refreshPromise;
 
   refreshPromise = (async () => {
@@ -79,7 +80,6 @@ async function refreshAccessToken(): Promise<string | null> {
       const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
         method: "POST",
         credentials: "include", // Gửi kèm HTTP-Only refresh token cookie
-        headers: { "Content-Type": "application/json" },
       });
 
       if (!res.ok) {
@@ -111,11 +111,13 @@ export async function apiClient<T>(
   endpoint: string,
   options?: RequestInit,
   _isRetry = false,
+  _mode: "json" | "envelope" | "blob" = "json",
 ): Promise<T> {
   const url = `${API_BASE_URL}${endpoint}`;
 
   const headers: Record<string, string> = {
-    "Content-Type": "application/json",
+    // API trả 400 khi khai báo JSON mà không gửi body.
+    ...(options?.body ? { "Content-Type": "application/json" } : {}),
     ...(options?.headers as Record<string, string> | undefined),
   };
 
@@ -135,7 +137,7 @@ export async function apiClient<T>(
     throw new ApiError(
       0,
       "NETWORK_ERROR",
-      "Máy chủ API hiện chưa phản hồi. Vui lòng kiểm tra kết nối backend hoặc sử dụng chế độ xem trước giao diện.",
+      "Không kết nối được. Kiểm tra mạng rồi thử lại.",
     );
   }
 
@@ -156,9 +158,12 @@ export async function apiClient<T>(
         endpoint,
         { ...options, headers: retryHeaders },
         true,
+        _mode,
       );
     }
   }
+
+  if (response.ok && _mode === "blob") return (await response.blob()) as T;
 
   const payload = (await response
     .json()
@@ -168,10 +173,29 @@ export async function apiClient<T>(
     throw new ApiError(
       response.status,
       payload?.error?.code || "UNKNOWN_ERROR",
-      payload?.error?.message || "Không thể xử lý yêu cầu từ máy chủ tickethub",
+      payload?.error?.message ||
+        (typeof payload?.message === "string" && payload.message) ||
+        "Không thể xử lý yêu cầu từ máy chủ tickethub",
       payload?.error?.details,
     );
   }
 
+  if (_mode === "envelope") return payload as T;
   return payload && "data" in payload ? payload.data : (payload as T);
+}
+
+/** Giữ meta phân trang nằm ngoài data. */
+export function apiEnvelope<T>(
+  endpoint: string,
+  options?: RequestInit,
+): Promise<T> {
+  return apiClient<T>(endpoint, options, false, "envelope");
+}
+
+/** Tải tệp với cùng Bearer token và cơ chế refresh như request JSON. */
+export function apiBlob(
+  endpoint: string,
+  options?: RequestInit,
+): Promise<Blob> {
+  return apiClient<Blob>(endpoint, options, false, "blob");
 }
