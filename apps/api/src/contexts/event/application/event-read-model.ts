@@ -42,8 +42,9 @@ export class EventReadModel {
 
   /** Doc truc tiep tu nguon chinh, khong qua cache. */
   async loadSeatMap(eventId: string): Promise<SeatMap> {
-    const event = await this.reader.findWithTicketTypes(eventId);
-    if (!event) throw eventErrors.eventNotFound();
+    if (!(await this.reader.publishedEventExists(eventId))) {
+      throw eventErrors.notOpenForSale();
+    }
     return groupSeatMap(eventId, await this.reader.listSeatsOrdered(eventId));
   }
 
