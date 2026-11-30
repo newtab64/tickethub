@@ -13,7 +13,32 @@ import { CancelModal } from "./cancel-modal";
 
 function CheckoutContent() {
   const vm = useCheckoutScreen();
-  const { showPaymentModal, showInfoModal, isExpired, showCancelModal } = vm;
+  const {
+    showPaymentModal,
+    showInfoModal,
+    isExpired,
+    showCancelModal,
+    loadError,
+    router,
+  } = vm;
+
+  if (loadError) {
+    return (
+      <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-4">
+        <div className="max-w-md w-full rounded-xl border border-border bg-card p-6 text-center space-y-4 shadow-sm">
+          <h1 className="text-lg font-bold">Không thể mở phiên thanh toán</h1>
+          <p className="text-sm text-muted-foreground">{loadError}</p>
+          <button
+            type="button"
+            onClick={() => router.push("/")}
+            className="inline-flex items-center justify-center h-10 px-5 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90"
+          >
+            Quay về trang chủ
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans antialiased flex flex-col justify-between">

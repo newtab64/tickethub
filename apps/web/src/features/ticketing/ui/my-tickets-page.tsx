@@ -1,10 +1,10 @@
 "use client";
 
-import { Suspense, useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import QRCode from "qrcode";
+import type { GetTicketQrResponse, MyTicketItem } from "@tickethub/shared";
 import {
   Calendar,
   MapPin,
@@ -13,66 +13,145 @@ import {
   Ticket,
   X,
   ShieldCheck,
-  Download,
   Clock,
+  RefreshCw,
 } from "lucide-react";
-import { EVENTS, getEventById } from "@/features/event";
+import { apiClient } from "@/shared/api/client";
+import { formatVndCurrency } from "@/shared/lib/format-vi";
 
-function formatVnd(amount: number) {
-  return new Intl.NumberFormat("vi-VN", {
-    style: "currency",
-    currency: "VND",
-  }).format(amount);
+const QR_REFRESH_MS = 28_000;
+
+function formatEventTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return new Intl.DateTimeFormat("vi-VN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
 }
 
-function MyTicketsContent() {
-  const searchParams = useSearchParams();
-  const eventId = searchParams.get("event") ?? "";
-  const orderCode = searchParams.get("order") ?? "ORD-88412";
-  const zoneName = searchParams.get("zone") ?? "VIP BẠC";
-  const rowLabel = searchParams.get("row") ?? "Hàng 12";
-  const quantity = Math.max(
-    1,
-    parseInt(searchParams.get("qty") ?? "2", 10) || 2,
+export function MyTicketsPage() {
+  const [tickets, setTickets] = useState<MyTicketItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const [selectedTicket, setSelectedTicket] = useState<MyTicketItem | null>(
+    null,
   );
-  const unitPrice =
-    parseInt(searchParams.get("price") ?? "1800000", 10) || 1800000;
-  const totalPrice = unitPrice * quantity;
-
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
-  const [isQrModalOpen, setIsQrModalOpen] = useState(false);
+  const [qrExpiresAt, setQrExpiresAt] = useState<string | null>(null);
+  const [qrSecondsLeft, setQrSecondsLeft] = useState<number>(30);
+  const [qrError, setQrError] = useState<string | null>(null);
+  const [isRefreshingQr, setIsRefreshingQr] = useState(false);
 
-  const activeEvent = getEventById(eventId) ?? EVENTS[0];
-
-  // Derive seat numbers based on order number and quantity
-  const seatNumbers = Array.from({ length: quantity }, (_, i) => {
-    const baseNum = (unitPrice % 40) + 1 + i;
-    return `${rowLabel ? rowLabel.replace(/[^0-9A-Za-z]/g, "").slice(0, 3) : "S"}-${String(baseNum).padStart(2, "0")}`;
-  }).join(", ");
-
-  // Secure ticket payload for gate check
-  const qrPayload = JSON.stringify({
-    v: 1,
-    order: orderCode,
-    event: activeEvent.id,
-    zone: zoneName,
-    seats: seatNumbers,
-    issuedAt: new Date().toISOString(),
-  });
+  const loadTickets = useCallback(async () => {
+    setIsLoading(true);
+    setLoadError(null);
+    try {
+      const data = await apiClient<MyTicketItem[]>("/tickets/my-tickets");
+      setTickets(Array.isArray(data) ? data : []);
+    } catch {
+      setLoadError(
+        "Không thể tải danh sách vé của bạn. Vui lòng đăng nhập lại hoặc thử lại sau.",
+      );
+      setTickets([]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    QRCode.toDataURL(qrPayload, {
-      width: 400,
-      margin: 1,
-      color: {
-        dark: "#141d23",
-        light: "#ffffff",
-      },
-      errorCorrectionLevel: "M",
-    })
-      .then((url) => setQrDataUrl(url))
-      .catch((err) => console.error("QR Code generation error:", err));
-  }, [qrPayload]);
+    let cancelled = false;
+    async function init() {
+      try {
+        const data = await apiClient<MyTicketItem[]>("/tickets/my-tickets");
+        if (!cancelled) {
+          setTickets(Array.isArray(data) ? data : []);
+          setLoadError(null);
+        }
+      } catch {
+        if (!cancelled) {
+          setLoadError(
+            "Không thể tải danh sách vé của bạn. Vui lòng đăng nhập lại hoặc thử lại sau.",
+          );
+          setTickets([]);
+        }
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    }
+    void init();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const fetchRollingQr = useCallback(async (ticketId: string) => {
+    setIsRefreshingQr(true);
+    setQrError(null);
+    try {
+      const qr = await apiClient<GetTicketQrResponse>(
+        `/tickets/${encodeURIComponent(ticketId)}/qr`,
+      );
+      const dataUrl = await QRCode.toDataURL(qr.qrToken, {
+        width: 400,
+        margin: 1,
+        color: {
+          dark: "#141d23",
+          light: "#ffffff",
+        },
+        errorCorrectionLevel: "M",
+      });
+      setQrDataUrl(dataUrl);
+      setQrExpiresAt(qr.expiresAt);
+      setQrSecondsLeft(qr.remainingSeconds);
+    } catch {
+      setQrDataUrl("");
+      setQrError(
+        "Không thể cấp mã QR động Ed25519 cho vé này. Vé có thể đã được soát hoặc sự kiện đang tạm ngưng.",
+      );
+    } finally {
+      setIsRefreshingQr(false);
+    }
+  }, []);
+
+  const openQrModal = (ticket: MyTicketItem) => {
+    setQrDataUrl("");
+    setQrExpiresAt(null);
+    setQrError(null);
+    setSelectedTicket(ticket);
+    void fetchRollingQr(ticket.id);
+  };
+
+  const closeQrModal = () => {
+    setSelectedTicket(null);
+    setQrDataUrl("");
+    setQrExpiresAt(null);
+    setQrError(null);
+  };
+
+  useEffect(() => {
+    if (!selectedTicket) return;
+    const refreshTimer = setInterval(() => {
+      void fetchRollingQr(selectedTicket.id);
+    }, QR_REFRESH_MS);
+
+    return () => clearInterval(refreshTimer);
+  }, [selectedTicket, fetchRollingQr]);
+
+  useEffect(() => {
+    if (!qrExpiresAt || !selectedTicket) return;
+    const sync = () => {
+      const remaining = Math.max(
+        0,
+        Math.ceil((new Date(qrExpiresAt).getTime() - Date.now()) / 1000),
+      );
+      setQrSecondsLeft(remaining);
+    };
+    sync();
+    const timer = setInterval(sync, 1000);
+    return () => clearInterval(timer);
+  }, [qrExpiresAt, selectedTicket]);
 
   return (
     <div className="space-y-6">
@@ -82,239 +161,210 @@ function MyTicketsContent() {
             Vé của tôi
           </h1>
           <p className="text-[14px] text-muted-foreground">
-            Quản lý các vé sự kiện điện tử bạn đã đặt trên tickethub
+            Danh sách vé điện tử đã xác thực trên hệ thống TicketHub
           </p>
         </div>
-        <div className="flex items-center gap-2.5 self-start">
-          <Link
-            href={`/events/${activeEvent.id}`}
-            className="inline-flex items-center gap-1.5 justify-center h-10 px-4 rounded-full border border-border bg-background text-foreground text-[13px] font-semibold hover:border-primary hover:text-primary transition-colors"
-          >
-            <Ticket className="size-4 text-primary" />
-            Xem sơ đồ ghế
-          </Link>
-          <Link
-            href="/login"
-            className="inline-flex items-center justify-center h-10 px-5 rounded-full bg-primary text-primary-foreground text-[13px] font-bold hover:bg-emerald-700 transition-colors"
-          >
-            Đăng nhập để đồng bộ vé
-          </Link>
-        </div>
+        <button
+          type="button"
+          onClick={() => void loadTickets()}
+          className="inline-flex items-center gap-1.5 justify-center h-10 px-4 rounded-full border border-border bg-background text-foreground text-[13px] font-semibold hover:border-primary hover:text-primary transition-colors self-start"
+        >
+          <RefreshCw className="size-4 text-primary" />
+          Làm mới danh sách
+        </button>
       </div>
 
-      {/* Boarding-Pass Style Event Ticket */}
-      <div className="rounded-[16px] border border-border bg-background shadow-xs overflow-hidden max-w-3xl">
-        <div className="p-6 sm:p-7 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-primary text-[12px] font-bold">
-              <CheckCircle2 className="size-3.5" /> Vé hợp lệ • Đã thanh toán
-              qua VNPay
-            </span>
-            <span className="text-[12px] font-mono font-bold text-muted-foreground">
-              MÃ ĐƠN #{orderCode}
-            </span>
-          </div>
+      {isLoading ? (
+        <div className="rounded-[16px] border border-border bg-background p-8 text-center text-sm text-muted-foreground">
+          Đang tải danh sách vé...
+        </div>
+      ) : loadError ? (
+        <div className="rounded-[16px] border border-destructive/30 bg-destructive/5 p-6 text-center space-y-3">
+          <p className="text-sm font-medium text-destructive">{loadError}</p>
+          <Link
+            href="/auth"
+            className="inline-flex items-center justify-center h-9 px-4 rounded-full bg-primary text-primary-foreground text-xs font-bold"
+          >
+            Đăng nhập lại
+          </Link>
+        </div>
+      ) : tickets.length === 0 ? (
+        <div className="rounded-[16px] border border-border bg-background p-8 text-center space-y-3">
+          <Ticket className="size-8 text-muted-foreground mx-auto" />
+          <p className="text-sm font-semibold text-foreground">
+            Bạn chưa có vé sự kiện nào
+          </p>
+          <Link
+            href="/"
+            className="inline-flex items-center justify-center h-10 px-5 rounded-full bg-primary text-primary-foreground text-[13px] font-bold"
+          >
+            Khám phá sự kiện
+          </Link>
+        </div>
+      ) : (
+        <div className="space-y-4 max-w-3xl">
+          {tickets.map((ticket) => (
+            <div
+              key={ticket.id}
+              className="rounded-[16px] border border-border bg-background shadow-xs overflow-hidden"
+            >
+              <div className="p-6 sm:p-7 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-primary text-[12px] font-bold">
+                    <CheckCircle2 className="size-3.5" /> Trạng thái:{" "}
+                    {ticket.status}
+                  </span>
+                  <span className="text-[12px] font-mono font-bold text-muted-foreground">
+                    MÃ ĐƠN #{ticket.orderCode}
+                  </span>
+                </div>
 
-          <div className="flex flex-col sm:flex-row gap-4 sm:items-center">
-            <Image
-              src={activeEvent.image}
-              alt={activeEvent.title}
-              width={128}
-              height={80}
-              unoptimized
-              className="w-full sm:w-32 aspect-[16/10] object-cover rounded-[10px] bg-secondary shrink-0"
-            />
-            <div className="space-y-1.5">
-              <h2 className="text-[19px] sm:text-[21px] font-extrabold text-foreground">
-                {activeEvent.title}
-              </h2>
-              <div className="flex flex-wrap items-center gap-4 text-[13px] text-muted-foreground pt-0.5">
-                <span className="inline-flex items-center gap-1.5">
-                  <Calendar className="size-4 text-primary" />{" "}
-                  {activeEvent.fullDateTime}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="size-4 text-primary" /> {activeEvent.venue}
-                  , {activeEvent.city}
-                </span>
+                <div className="flex flex-col sm:flex-row gap-4 sm:items-center">
+                  {ticket.eventBannerUrl &&
+                    /^https?:\/\//i.test(ticket.eventBannerUrl) && (
+                      <Image
+                        src={ticket.eventBannerUrl}
+                        alt={ticket.eventTitle}
+                        width={128}
+                        height={80}
+                        unoptimized
+                        className="w-full sm:w-32 aspect-[16/10] object-cover rounded-[10px] bg-secondary shrink-0"
+                      />
+                    )}
+                  <div className="space-y-1.5">
+                    <h2 className="text-[19px] sm:text-[21px] font-extrabold text-foreground">
+                      {ticket.eventTitle}
+                    </h2>
+                    <div className="flex flex-wrap items-center gap-4 text-[13px] text-muted-foreground pt-0.5">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Calendar className="size-4 text-primary" />{" "}
+                        {formatEventTime(ticket.eventStartTime)}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <MapPin className="size-4 text-primary" />{" "}
+                        {ticket.eventVenueName}, {ticket.eventCity}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 rounded-[12px] bg-muted border border-border p-4">
+                  <div>
+                    <span className="block text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
+                      Hạng vé
+                    </span>
+                    <span className="font-bold text-[15px] text-foreground">
+                      {ticket.ticketTypeName}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
+                      Vị trí
+                    </span>
+                    <span className="font-mono font-bold text-[14px] text-foreground">
+                      {ticket.seatInfo.formattedLabel}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
+                      Mã vé dự phòng
+                    </span>
+                    <span className="font-mono font-bold text-[13px] text-foreground break-all">
+                      {ticket.ticketCode}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
+                      Giá thực trả
+                    </span>
+                    <span className="font-bold text-[15px] text-primary">
+                      {formatVndCurrency(ticket.effectivePaidPrice)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border">
+                  <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <ShieldCheck className="size-4 text-primary" />
+                    Mã QR động ký số Ed25519 tự động làm mới mỗi 30 giây
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => openQrModal(ticket)}
+                    className="inline-flex items-center gap-2 h-10 px-5 rounded-full bg-primary text-primary-foreground text-[13px] font-bold hover:bg-primary/90 transition-colors"
+                  >
+                    <QrCode className="size-4" />
+                    Mở mã QR soát vé
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 rounded-[12px] bg-muted border border-border p-4">
-            <div>
-              <span className="block text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
-                Khu vực
-              </span>
-              <span className="font-bold text-[15px] text-foreground">
-                {zoneName}
-              </span>
-            </div>
-            <div>
-              <span className="block text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
-                Hàng ghế
-              </span>
-              <span className="font-mono font-bold text-[15px] text-foreground">
-                {rowLabel || "Tự do"}
-              </span>
-            </div>
-            <div>
-              <span className="block text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
-                Số ghế ({quantity} vé)
-              </span>
-              <span className="font-mono font-bold text-[15px] text-primary">
-                {seatNumbers}
-              </span>
-            </div>
-            <div>
-              <span className="block text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
-                Tổng thanh toán
-              </span>
-              <span className="font-extrabold text-[15px] text-foreground">
-                {formatVnd(totalPrice)}
-              </span>
-            </div>
-          </div>
+          ))}
         </div>
+      )}
 
-        {/* Perforated Boarding-Pass Divider */}
-        <div className="ticket-notch-horizontal border-t border-dashed border-border" />
-
-        {/* Bottom QR Pass Bar */}
-        <div className="px-6 sm:px-7 py-4 bg-muted/60 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="size-11 rounded-[10px] bg-background border border-border flex items-center justify-center text-foreground shrink-0 overflow-hidden">
-              {qrDataUrl ? (
-                <Image
-                  src={qrDataUrl}
-                  alt="Mã QR"
-                  width={40}
-                  height={40}
-                  unoptimized
-                  className="size-10 object-contain"
-                />
-              ) : (
-                <QrCode className="size-6 text-foreground" />
-              )}
-            </div>
-            <div>
-              <p className="text-[13px] font-bold text-foreground">
-                Vé điện tử vào cổng chính thức
-              </p>
-              <p className="text-[12px] text-muted-foreground">
-                Xuất trình mã QR bảo mật tại cổng soát vé {activeEvent.venue}
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setIsQrModalOpen(true)}
-            className="inline-flex items-center justify-center h-9 px-4 rounded-full bg-primary hover:bg-emerald-700 text-primary-foreground text-[12px] font-bold transition-colors shrink-0 shadow-xs"
-          >
-            Mở mã QR
-          </button>
-        </div>
-      </div>
-
-      {/* QR Code Modal for Gate Check */}
-      {isQrModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white text-slate-900 rounded-[20px] max-w-sm w-full p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-150">
+      {selectedTicket && (
+        <div
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="bg-background border border-border rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl relative">
             <button
               type="button"
-              onClick={() => setIsQrModalOpen(false)}
-              className="absolute top-4 right-4 p-1 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+              onClick={closeQrModal}
+              aria-label="Đóng mã QR"
+              className="absolute top-4 right-4 h-8 w-8 rounded-full border border-border flex items-center justify-center text-muted-foreground hover:text-foreground"
             >
-              <X className="size-5" />
+              <X className="size-4" />
             </button>
 
-            <div className="text-center space-y-1 mb-4">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-primary text-[11px] font-bold">
-                <ShieldCheck className="size-3.5" /> Vé điện tử chính hãng • Đã
-                xác thực
-              </span>
-              <h3 className="text-[17px] font-extrabold text-slate-900 pt-1">
-                {activeEvent.title}
+            <div className="space-y-1 pr-8">
+              <h3 className="text-base font-bold text-foreground">
+                {selectedTicket.eventTitle}
               </h3>
-              <p className="text-[12px] text-slate-500 font-mono">
-                MÃ ĐƠN #{orderCode}
+              <p className="text-xs text-muted-foreground">
+                {selectedTicket.seatInfo.formattedLabel}
               </p>
             </div>
 
-            {/* QR Code Container */}
-            <div className="bg-[#f8fafc] border border-slate-200 rounded-[14px] p-4 flex flex-col items-center justify-center">
-              {qrDataUrl && (
+            <div className="rounded-xl border border-border bg-white p-4 flex items-center justify-center min-h-[260px]">
+              {qrError ? (
+                <p className="text-xs text-destructive text-center">
+                  {qrError}
+                </p>
+              ) : qrDataUrl ? (
                 <Image
                   src={qrDataUrl}
-                  alt={`QR Code ${orderCode}`}
-                  width={224}
-                  height={224}
+                  alt="Mã QR động soát vé Ed25519"
+                  width={240}
+                  height={240}
                   unoptimized
-                  className="w-56 h-56 object-contain"
                 />
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  Đang tạo mã QR động...
+                </p>
               )}
-              <div className="mt-3 flex items-center gap-1.5 text-[11px] text-slate-500">
-                <Clock className="size-3 text-primary animate-spin" />
-                <span>Mã xác thực tự động làm mới sau mỗi 60 giây</span>
-              </div>
             </div>
 
-            {/* Seating Details */}
-            <div className="mt-4 p-3 bg-slate-50 rounded-[10px] border border-slate-100 text-[12px] space-y-1.5">
-              <div className="flex justify-between">
-                <span className="text-slate-500">Khu vực:</span>
-                <span className="font-bold text-slate-900">{zoneName}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Hàng ghế &amp; Ghế:</span>
-                <span className="font-bold text-primary">{seatNumbers}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Địa điểm:</span>
-                <span className="font-medium text-slate-700">
-                  {activeEvent.venue}
-                </span>
-              </div>
-            </div>
-
-            {/* Action buttons */}
-            <div className="mt-5 space-y-2">
-              {qrDataUrl && (
-                <a
-                  href={qrDataUrl}
-                  download={`tickethub-${orderCode}.png`}
-                  className="w-full h-10 rounded-[10px] bg-primary hover:bg-emerald-700 text-white text-[13px] font-bold flex items-center justify-center gap-2 transition-colors"
-                >
-                  <Download className="size-4" />
-                  Lưu ảnh mã QR về máy
-                </a>
-              )}
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5">
+                <Clock className="size-3.5 text-primary" />
+                Làm mới sau {qrSecondsLeft} giây
+              </span>
               <button
                 type="button"
-                onClick={() => setIsQrModalOpen(false)}
-                className="w-full h-9 rounded-[8px] border border-slate-200 bg-white hover:bg-slate-50 text-[12px] font-semibold text-slate-600 transition-colors"
+                disabled={isRefreshingQr}
+                onClick={() => void fetchRollingQr(selectedTicket.id)}
+                className="text-primary font-semibold hover:underline disabled:opacity-50"
               >
-                Đóng
+                Làm mới ngay
               </button>
             </div>
           </div>
         </div>
       )}
     </div>
-  );
-}
-
-export function MyTicketsPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="py-12 text-sm text-muted-foreground">
-          Đang tải vé...
-        </div>
-      }
-    >
-      <MyTicketsContent />
-    </Suspense>
   );
 }

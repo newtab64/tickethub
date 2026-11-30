@@ -1,6 +1,12 @@
 "use client";
 
-import { useState, useEffect, useCallback, useTransition } from "react";
+import {
+  useState,
+  useEffect,
+  useCallback,
+  useRef,
+  useTransition,
+} from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { useSession } from "@/features/identity";
@@ -8,10 +14,8 @@ import { EVENTS } from "@/features/event";
 
 import {
   DEFAULT_ORDER,
-  GUEST_PREFILL,
   computeTotals,
   evaluateVoucher,
-  fallbackOrder,
   mapOrderResponse,
   secondsUntil,
   splitFullName,
@@ -35,9 +39,13 @@ export function useCheckoutScreen() {
   const { user } = useSession();
 
   const [order, setOrder] = useState<CheckoutOrder>(DEFAULT_ORDER);
+  const [loadError, setLoadError] = useState<string | null>(
+    orderId ? null : "Không tìm thấy mã đơn hàng hợp lệ để thanh toán.",
+  );
   const [isLoading, setIsLoading] = useState(Boolean(orderId));
   const [secondsLeft, setSecondsLeft] = useState(299);
   const [isExpired, setIsExpired] = useState(false);
+  const releaseTriggeredRef = useRef(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [showInfoModal, setShowInfoModal] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
@@ -77,20 +85,14 @@ export function useCheckoutScreen() {
 
   // Autofill user info if authenticated
   useEffect(() => {
+    if (!user) return;
     queueMicrotask(() => {
-      if (user) {
-        if (user.fullName) {
-          const name = splitFullName(user.fullName);
-          setFirstName(name.firstName);
-          setLastName(name.lastName);
-        }
-        if (user.email) setEmail(user.email);
-      } else {
-        setFirstName(GUEST_PREFILL.firstName);
-        setLastName(GUEST_PREFILL.lastName);
-        setEmail(GUEST_PREFILL.email);
-        setPhone(GUEST_PREFILL.phone);
+      if (user.fullName) {
+        const name = splitFullName(user.fullName);
+        setFirstName(name.firstName);
+        setLastName(name.lastName);
       }
+      if (user.email) setEmail(user.email);
     });
   }, [user]);
 
@@ -104,21 +106,31 @@ export function useCheckoutScreen() {
     async function loadOrder() {
       try {
         const raw = await fetchOrder(orderId as string);
-        if (isMounted && raw) {
-          const mappedOrder = mapOrderResponse(
-            raw,
-            orderId as string,
-            Date.now(),
+        if (!isMounted) return;
+        if (!raw) {
+          setLoadError(
+            "Không tìm thấy đơn hàng hoặc phiên giữ chỗ đã hết hạn.",
           );
-          setOrder(mappedOrder);
-          if (mappedOrder.expiresAt) {
-            const diff = secondsUntil(mappedOrder.expiresAt, Date.now());
-            setSecondsLeft(diff);
-            if (diff <= 0) setIsExpired(true);
-          }
+          return;
+        }
+        const mappedOrder = mapOrderResponse(
+          raw,
+          orderId as string,
+          Date.now(),
+        );
+        setOrder(mappedOrder);
+        setLoadError(null);
+        if (mappedOrder.expiresAt) {
+          const diff = secondsUntil(mappedOrder.expiresAt, Date.now());
+          setSecondsLeft(diff);
+          if (diff <= 0) setIsExpired(true);
         }
       } catch {
-        if (isMounted) setOrder(fallbackOrder(orderId));
+        if (isMounted) {
+          setLoadError(
+            "Không thể tải thông tin đơn hàng. Vui lòng kiểm tra lại phiên đặt vé.",
+          );
+        }
       } finally {
         if (isMounted) setIsLoading(false);
       }
@@ -130,39 +142,53 @@ export function useCheckoutScreen() {
     };
   }, [orderId]);
 
-  // Handle release seats when expired
+  // Handle release seats once when expired
   const handleExpireRelease = useCallback(async () => {
-    setIsExpired(true);
-    if (order.orderId) {
+    if (releaseTriggeredRef.current) return;
+    releaseTriggeredRef.current = true;
+    if (order.orderId && !loadError) {
       await releaseOrderBestEffort(order.orderId);
     }
-  }, [order.orderId]);
+  }, [order.orderId, loadError]);
 
-  // Countdown timer logic
   useEffect(() => {
-    if (isLoading || isExpired) return;
+    if (isExpired && !loadError) {
+      void handleExpireRelease();
+    }
+  }, [isExpired, loadError, handleExpireRelease]);
 
-    const interval = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(interval);
-          handleExpireRelease();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+  // Wall-clock countdown timer (khong troi thoi gian khi chuyen tab)
+  useEffect(() => {
+    if (isLoading || isExpired || loadError || !order.expiresAt) return;
 
-    return () => clearInterval(interval);
-  }, [isLoading, isExpired, handleExpireRelease]);
+    const syncRemaining = () => {
+      const diff = secondsUntil(order.expiresAt, Date.now());
+      setSecondsLeft(diff);
+      if (diff <= 0) {
+        setIsExpired(true);
+      }
+    };
+
+    syncRemaining();
+    const interval = setInterval(syncRemaining, 1000);
+    document.addEventListener("visibilitychange", syncRemaining);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", syncRemaining);
+    };
+  }, [isLoading, isExpired, loadError, order.expiresAt]);
 
   const confirmCancelHold = async () => {
     setIsCancelling(true);
+    releaseTriggeredRef.current = true;
     try {
-      if (order.orderId) await releaseOrderBestEffort(order.orderId);
+      if (order.orderId && !loadError) {
+        await releaseOrderBestEffort(order.orderId);
+      }
     } finally {
       setIsCancelling(false);
-      router.push("/events");
+      router.push(order.eventId ? `/events/${order.eventId}` : "/");
     }
   };
 
@@ -224,6 +250,7 @@ export function useCheckoutScreen() {
     showPaymentModal,
     router,
     order,
+    loadError,
     secondsLeft,
     isExpired,
     setShowCancelModal,

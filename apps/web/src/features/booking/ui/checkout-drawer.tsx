@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { X, CheckCircle2, Timer, ShieldCheck } from "lucide-react";
-import { formatVnd } from "@/shared/lib/format";
+import { formatVnd } from "@/shared/lib/format-vi";
 import type { TicketListing } from "@/features/event";
 import type { BookingScreen } from "./use-booking-screen";
 

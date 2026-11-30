@@ -1,3 +1,5 @@
+import { formatCountdownMmSs } from "../../../shared/lib/format-vi.ts";
+
 // Quy tac thanh toan o phia client: anh xa don hang, dong ho giu cho, ma giam gia, tong tien.
 // Luu y: ma giam gia, phi nen tang va du lieu mau la tam thoi cho den khi backend co endpoint
 // tuong ung (xem docs/ARCHITECTURE.md).
@@ -190,11 +192,7 @@ export function secondsUntil(expiresAtIso: string, now: number): number {
 }
 
 /** Dinh dang so giay thanh MM:SS cho dong ho giu cho 5 phut. */
-export function formatTimer(seconds: number): string {
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
-}
+export const formatTimer = formatCountdownMmSs;
 
 /** Chuyen "Ho va ten dem Ten" thanh ten goi (phan cuoi) va ho (phan con lai). */
 export function splitFullName(fullName: string): {

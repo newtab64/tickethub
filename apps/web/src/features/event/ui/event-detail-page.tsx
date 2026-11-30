@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { getEventById } from "../api/event-catalog";
 import { getEventListings } from "../data/event-listings";
-import { formatVnd } from "@/shared/lib/format";
+import { formatVnd } from "@/shared/lib/format-vi";
 import { type EventItem } from "../domain/event.types";
 
 const CATEGORY_LABEL: Record<string, string> = {

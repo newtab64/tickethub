@@ -1,0 +1,1 @@
+ALTER TABLE "payouts" ADD CONSTRAINT "payouts_event_id_unique" UNIQUE("event_id");

@@ -63,7 +63,7 @@ export function assertLookupEligible(ticket: { status: string }): void {
   }
 }
 
-/** Doi soat 4 so cuoi SDT, hoac 4 ky tu cuoi cua phan truoc @ hoac cua ca email. */
+/** Doi soat 4 so cuoi SDT, hoac 4 ky tu cuoi cua phan truoc @ trong email. */
 export function matchesBuyerLast4(
   buyer: { phone: string | null; email: string | null },
   input: string,
@@ -76,7 +76,7 @@ export function matchesBuyerLast4(
   if (buyer.email) {
     const email = buyer.email.toLowerCase();
     const local = email.split("@")[0] || "";
-    if (local.slice(-4) === last4 || email.slice(-4) === last4) return true;
+    if (local.length >= 4 && local.slice(-4) === last4) return true;
   }
   return false;
 }

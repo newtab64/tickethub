@@ -11,9 +11,11 @@ import type {
 } from "../domain/payout.models";
 import type { ReconciliationReader } from "../domain/payout.ports";
 
+const UNSCOPED_ORDER_LIMIT = 1000;
+
 export class DrizzleReconciliationReader implements ReconciliationReader {
   async listOrders(eventId?: string): Promise<ReconciliationOrder[]> {
-    const rows = await db
+    const query = db
       .select({
         id: orders.id,
         orderCode: orders.orderCode,
@@ -26,6 +28,8 @@ export class DrizzleReconciliationReader implements ReconciliationReader {
       .innerJoin(events, eq(orders.eventId, events.id))
       .where(eventId ? eq(orders.eventId, eventId) : undefined)
       .orderBy(desc(orders.createdAt));
+
+    const rows = eventId ? await query : await query.limit(UNSCOPED_ORDER_LIMIT);
     return rows.map((r) => ({ ...r, finalAmount: Number(r.finalAmount || 0) }));
   }
 
@@ -39,10 +43,20 @@ export class DrizzleReconciliationReader implements ReconciliationReader {
         )
       : eq(transactions.provider, "VNPAY");
     const rows = await db
-      .select()
+      .select({
+        id: transactions.id,
+        orderId: transactions.orderId,
+        status: transactions.status,
+        amount: transactions.amount,
+        transactionRef: transactions.transactionRef,
+        providerTxNumber: transactions.providerTxNumber,
+        bankCode: transactions.bankCode,
+        payDate: transactions.payDate,
+      })
       .from(transactions)
       .where(where)
-      .orderBy(desc(transactions.createdAt));
+      .orderBy(desc(transactions.createdAt))
+      .limit(orderIds ? orderIds.length * 4 + 100 : UNSCOPED_ORDER_LIMIT * 2);
     return rows.map((tx) => ({
       id: tx.id,
       orderId: tx.orderId ?? null,
@@ -58,12 +72,15 @@ export class DrizzleReconciliationReader implements ReconciliationReader {
   async listActiveRefunds(
     orderIds?: string[],
   ): Promise<ReconciliationRefund[]> {
-    const conditions = [inArray(refunds.status, ["PENDING", "COMPLETED"])];
+    const conditions = [
+      inArray(refunds.status, ["PENDING", "PROCESSING", "COMPLETED"]),
+    ];
     if (orderIds) conditions.push(inArray(refunds.orderId, orderIds));
     const rows = await db
       .select({ orderId: refunds.orderId, amount: refunds.amount })
       .from(refunds)
-      .where(and(...conditions));
+      .where(and(...conditions))
+      .limit(orderIds ? orderIds.length * 6 + 100 : UNSCOPED_ORDER_LIMIT * 2);
     return rows.map((r) => ({
       orderId: r.orderId,
       amount: Number(r.amount || 0),

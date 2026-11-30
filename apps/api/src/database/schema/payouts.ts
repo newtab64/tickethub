@@ -18,6 +18,7 @@ export const payouts = pgTable("payouts", {
     .references(() => organizerProfiles.id),
   eventId: uuid("event_id")
     .notNull()
+    .unique()
     .references(() => events.id),
   totalRevenue: numeric("total_revenue", { precision: 14, scale: 2 }).notNull(),
   platformFee: numeric("platform_fee", { precision: 14, scale: 2 }).notNull(),

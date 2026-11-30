@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { formatVnd } from "@/shared/lib/format";
+import { formatVnd } from "@/shared/lib/format-vi";
 import { type EventItem } from "../domain/event.types";
 
 const ROTATE_MS = 6000;

@@ -463,14 +463,15 @@ function DetailPanel({
             <dd className="font-medium break-words">{v}</dd>
           </div>
         ))}
-        {org?.businessLicenseUrl && (
+        {org?.businessLicenseUrl &&
+          /^https?:\/\//i.test(org.businessLicenseUrl) && (
           <>
             <dt className="text-muted-foreground">Giấy phép KD</dt>
             <dd>
               <a
                 href={org.businessLicenseUrl}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="text-primary hover:underline font-medium"
               >
                 Mở tệp đính kèm

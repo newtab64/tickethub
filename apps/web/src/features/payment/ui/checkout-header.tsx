@@ -35,7 +35,7 @@ export function CheckoutHeader({ vm }: { vm: CheckoutScreen }) {
           <div className="min-w-0 space-y-0.5 sm:space-y-1">
             <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
               <Link
-                href={order.eventId ? `/events/${order.eventId}` : "/events"}
+                href={order.eventId ? `/events/${order.eventId}` : "/"}
                 className="text-primary font-bold text-sm sm:text-base md:text-lg leading-tight truncate hover:underline"
               >
                 {order.eventTitle || eventData.title}

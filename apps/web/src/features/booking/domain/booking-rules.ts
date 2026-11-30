@@ -1,3 +1,5 @@
+import { formatCountdownMmSs } from "../../../shared/lib/format-vi.ts";
+
 /**
  * Validates ticket quantity according to UC04 specs (1 to 6 tickets per order)
  */
@@ -117,11 +119,7 @@ export function getHoldErrorInfo(
 }
 
 /** Dinh dang so giay con lai thanh MM:SS cho dong ho giu cho. */
-export function formatCountdown(seconds: number): string {
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
-}
+export const formatCountdown = formatCountdownMmSs;
 
 export interface AllocatedSeatView {
   id: string;

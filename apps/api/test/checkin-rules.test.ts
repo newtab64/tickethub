@@ -187,10 +187,10 @@ describe("manual lookup verification", () => {
     assert.equal(matchesBuyerLast4(buyer, "0000"), false);
   });
 
-  it("matches the last 4 characters of the email local part or the whole email", () => {
+  it("matches the last 4 characters of the email local part and rejects domain suffix", () => {
     const buyer = { phone: null, email: "Nguyen.Van@Example.com" };
     assert.equal(matchesBuyerLast4(buyer, "  .Van "), true);
-    assert.equal(matchesBuyerLast4(buyer, ".com"), true);
+    assert.equal(matchesBuyerLast4(buyer, ".com"), false);
     assert.equal(matchesBuyerLast4(buyer, "zzzz"), false);
   });
 

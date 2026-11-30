@@ -18,6 +18,7 @@ import type {
   PayoutListRow,
   PayoutTransitionResult,
 } from "../domain/payout.models";
+import { payoutErrors } from "../domain/payout.errors";
 import type { PayoutQueryPort, PayoutRepository } from "../domain/payout.ports";
 
 function toPayout(row: typeof payouts.$inferSelect): Payout {
@@ -71,8 +72,10 @@ export class DrizzlePayoutRepository implements PayoutRepository {
   }
 
   async sumGrossRevenue(eventId: string) {
-    const rows = await db
-      .select({ finalAmount: orders.finalAmount })
+    const [row] = await db
+      .select({
+        total: sql<string>`COALESCE(SUM(CAST(${orders.finalAmount} AS NUMERIC)), 0)`,
+      })
       .from(orders)
       .where(
         and(
@@ -80,24 +83,28 @@ export class DrizzlePayoutRepository implements PayoutRepository {
           inArray(orders.status, ["PAID", "REFUNDED"]),
         ),
       );
-    return rows.reduce((sum, o) => sum + Number(o.finalAmount || 0), 0);
+    return Number(row?.total || 0);
   }
 
   async sumRefundedAmount(eventId: string) {
-    const rows = await db
-      .select({ amount: refunds.amount })
+    const [row] = await db
+      .select({
+        total: sql<string>`COALESCE(SUM(CAST(${refunds.amount} AS NUMERIC)), 0)`,
+      })
       .from(refunds)
       .innerJoin(orders, eq(refunds.orderId, orders.id))
       .where(
         and(
           eq(orders.eventId, eventId),
-          inArray(refunds.status, ["PENDING", "COMPLETED"]),
+          inArray(orders.status, ["PAID", "REFUNDED"]),
+          inArray(refunds.status, ["PENDING", "PROCESSING", "COMPLETED"]),
         ),
       );
-    return rows.reduce((sum, r) => sum + Number(r.amount || 0), 0);
+    return Number(row?.total || 0);
   }
 
   async createPending(event: PayoutEventRef, amounts: PayoutAmounts) {
+    const now = new Date();
     const [created] = await db
       .insert(payouts)
       .values({
@@ -106,17 +113,29 @@ export class DrizzlePayoutRepository implements PayoutRepository {
         ...amountColumns(amounts),
         status: PayoutStatus.PENDING,
       })
+      .onConflictDoUpdate({
+        target: payouts.eventId,
+        set: { ...amountColumns(amounts), updatedAt: now },
+        setWhere: ne(payouts.status, PayoutStatus.PAID_OUT),
+      })
       .returning();
-    return toPayout(created!);
+    if (!created) throw payoutErrors.alreadyApproved();
+    return toPayout(created);
   }
 
   async updateAmounts(payoutId: string, amounts: PayoutAmounts) {
     const [updated] = await db
       .update(payouts)
       .set({ ...amountColumns(amounts), updatedAt: new Date() })
-      .where(eq(payouts.id, payoutId))
+      .where(
+        and(
+          eq(payouts.id, payoutId),
+          ne(payouts.status, PayoutStatus.PAID_OUT),
+        ),
+      )
       .returning();
-    return toPayout(updated!);
+    if (!updated) throw payoutErrors.alreadyApproved();
+    return toPayout(updated);
   }
 
   approve(

@@ -28,6 +28,11 @@ import type {
  * Thu hoi ve nguyen tu trong mot Database Transaction, ghi outbox
  * REFUND_REQUESTED va audit log. Khong goi HTTP ben thu ba trong transaction.
  */
+function isUniqueViolation(error: unknown): boolean {
+  const e = error as { code?: string; cause?: { code?: string } } | null;
+  return e?.code === "23505" || e?.cause?.code === "23505";
+}
+
 export class RequestRefundUseCase {
   constructor(
     private readonly query: RefundQueryPort,
@@ -40,10 +45,20 @@ export class RequestRefundUseCase {
     dto: RefundExecuteRequest,
     idempotencyKey: string,
   ): Promise<RefundExecuteResponse> {
-    const replay = await this.query.findIdempotentResponse(idempotencyKey);
+    const scopedKey = `${actor.userId}:${idempotencyKey}`;
+    const replay = await this.query.findIdempotentResponse(
+      scopedKey,
+      actor.userId,
+    );
     if (replay) return replay;
 
-    const outcome = await this.unitOfWork.run(async (tx) => {
+    let outcome: {
+      response: RefundExecuteResponse;
+      eventId: string;
+      seatIdsByEvent: Map<string, string[]>;
+    };
+    try {
+      outcome = await this.unitOfWork.run(async (tx) => {
       const order = await tx.lockOrder(dto.orderId);
       if (!order) throw refundErrors.orderNotFound();
       assertCanAccessOrder(order, actor);
@@ -153,7 +168,7 @@ export class RequestRefundUseCase {
         cancelledTicketCount: dto.ticketIds.length,
         orderStatus,
       };
-      await tx.saveIdempotentResponse(idempotencyKey, actor.userId, response);
+      await tx.saveIdempotentResponse(scopedKey, actor.userId, response);
 
       const seatIdsByEvent = new Map<string, string[]>();
       for (const t of requestedTickets) {
@@ -164,7 +179,17 @@ export class RequestRefundUseCase {
         }
       }
       return { response, eventId: order.eventId, seatIdsByEvent };
-    });
+      });
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        const concurrentReplay = await this.query.findIdempotentResponse(
+          scopedKey,
+          actor.userId,
+        );
+        if (concurrentReplay) return concurrentReplay;
+      }
+      throw error;
+    }
 
     await this.notifier?.ticketsReleased({
       eventId: outcome.eventId,

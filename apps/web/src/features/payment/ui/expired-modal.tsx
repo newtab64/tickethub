@@ -6,7 +6,8 @@ import type { CheckoutScreen } from "./use-checkout-screen";
 
 /** Thong bao het han giu cho. */
 export function ExpiredModal({ vm }: { vm: CheckoutScreen }) {
-  const { router } = vm;
+  const { router, order } = vm;
+  const fallbackHref = order.eventId ? `/events/${order.eventId}` : "/";
 
   return (
     <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
@@ -24,7 +25,7 @@ export function ExpiredModal({ vm }: { vm: CheckoutScreen }) {
         <div className="pt-2">
           <Button
             type="button"
-            onClick={() => router.push("/events")}
+            onClick={() => router.push(fallbackHref)}
             className="w-full h-11 bg-primary text-primary-foreground hover:bg-primary/90 font-bold"
           >
             Quay về trang sự kiện

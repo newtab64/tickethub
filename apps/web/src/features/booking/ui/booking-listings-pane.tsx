@@ -11,7 +11,7 @@ import {
   Sparkles,
   AlertCircle,
 } from "lucide-react";
-import { formatVnd } from "@/shared/lib/format";
+import { formatVnd } from "@/shared/lib/format-vi";
 import type { BookingScreen } from "./use-booking-screen";
 
 /** Khung ben phai: bo loc va danh sach hang ve. */

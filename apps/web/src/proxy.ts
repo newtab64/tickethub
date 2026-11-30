@@ -40,8 +40,8 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // 3. Bao ve trang Ve cua toi (/my-tickets/*) -> Yeu cau BUYER da dang nhap
-  if (pathname.startsWith("/my-tickets")) {
+  // 3. Bao ve trang Ve cua toi (/my-tickets/*) va Thanh toan (/checkout/*) -> Yeu cau BUYER da dang nhap
+  if (pathname.startsWith("/my-tickets") || pathname.startsWith("/checkout")) {
     if (!jwtPayload) {
       const authUrl = new URL("/auth", request.url);
       authUrl.searchParams.set("redirect", pathname);
@@ -60,5 +60,10 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/organizer/:path*", "/my-tickets/:path*"],
+  matcher: [
+    "/admin/:path*",
+    "/organizer/:path*",
+    "/my-tickets/:path*",
+    "/checkout/:path*",
+  ],
 };
