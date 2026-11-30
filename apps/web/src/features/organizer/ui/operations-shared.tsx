@@ -1,7 +1,6 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { formatDateVi } from "@/shared/lib/format-vi";
 import { Button } from "@/shared/ui/button";
@@ -18,9 +17,8 @@ export const panelClass =
   "min-w-0 rounded-3xl bg-background p-4 shadow-sm sm:p-6";
 export const sectionTitleClass = "text-[17px] font-semibold tracking-tight";
 
-export const time = (value: string) =>
+export const clock = (value: string) =>
   new Intl.DateTimeFormat("vi-VN", {
-    dateStyle: "short",
     timeStyle: "medium",
     timeZone: "Asia/Ho_Chi_Minh",
   }).format(new Date(value));
@@ -51,53 +49,6 @@ export function QueryMessage({
         Thử lại
       </Button>
     </div>
-  );
-}
-
-export function Metric({
-  label,
-  value,
-  note,
-}: {
-  label: string;
-  value: string;
-  note?: string;
-}) {
-  return (
-    <div className="min-w-0 space-y-2">
-      <dt className="text-[13px] font-semibold text-muted-foreground">
-        {label}
-      </dt>
-      <dd className="text-[17px] font-semibold wrap-anywhere tabular-nums">
-        {value}
-      </dd>
-      {note && (
-        <dd className="text-[13px] leading-relaxed text-muted-foreground">
-          {note}
-        </dd>
-      )}
-    </div>
-  );
-}
-
-export function OperationsDetails({
-  title,
-  children,
-}: {
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <details className="group min-w-0 rounded-3xl bg-background shadow-sm">
-      <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 rounded-3xl px-4 text-[17px] font-semibold hover:bg-accent hover:text-accent-foreground hover:inset-ring-1 hover:inset-ring-accent-foreground/25 focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-4 sm:px-6 [&::-webkit-details-marker]:hidden">
-        {title}
-        <ChevronDown
-          aria-hidden="true"
-          className="size-5 shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
-        />
-      </summary>
-      <div className="min-w-0 px-4 pb-4 sm:px-6 sm:pb-6">{children}</div>
-    </details>
   );
 }
 

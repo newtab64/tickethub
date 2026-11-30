@@ -516,38 +516,34 @@ test("PR49 giám sát gồm cả lượt từ chối, tự poll và cảnh báo 
     }),
   );
   await page.goto("/organizer/gate-monitor");
-  const history = page.getByRole("table", { name: "Lịch sử quét cổng" });
-  await expect(history.getByText("Bị từ chối", { exact: true })).toBeVisible();
-  await expect(
-    history.getByText("TICKET_ALREADY_USED", { exact: true }),
-  ).toHaveCount(0);
-  await expect(history.getByText("Trần Soát Vé")).toBeVisible();
-  await expect(history.getByText("Vé đã được sử dụng")).toBeVisible();
-  await captureEvidence(page, "gate-monitor.png");
-  advanced = true;
-  await expect(
-    page.getByText("75.00% / 4 vé còn hiệu lực", { exact: true }),
-  ).toBeVisible({ timeout: 10000 });
-  await page.getByRole("button", { name: "Tạm dừng", exact: true }).click();
-  await expect(
-    page.getByText("Đã tạm dừng cập nhật", { exact: true }),
-  ).toBeVisible();
-  fail = true;
-  await page.getByRole("button", { name: "Làm mới", exact: true }).click();
-  await expect(
-    page.getByText("Mất kết nối cập nhật. Dữ liệu bên dưới có thể đã cũ."),
-  ).toBeVisible();
-  await page.getByText("Chi tiết theo cổng", { exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: "Cổng A", exact: true }),
-  ).toBeVisible();
-  // Bật lại khi mạng vẫn lỗi, rồi mạng hồi phục: phải tự tải lại.
-  await page.getByRole("button", { name: "Tiếp tục", exact: true }).click();
-  await page.waitForTimeout(6000);
-  fail = false;
-  await expect(page.getByText("Tự động cập nhật", { exact: true })).toBeVisible(
-    { timeout: 12000 },
+  const history = page.getByRole("list", { name: "Lượt quét gần đây" });
+  await expect(history.getByRole("listitem")).toContainText(
+    /Vé đã được sử dụng.*Cổng A.*Trần Soát Vé/,
   );
+  await expect(history.getByText("TICKET_ALREADY_USED")).toHaveCount(0);
+  await captureEvidence(page, "gate-monitor.png");
+  const overview = page.getByRole("region", { name: "Tổng quan vào cổng" });
+  await expect(overview).toContainText("2 / 4 vé");
+  await expect(overview).toContainText("Còn 2 vé chưa vào");
+  await expect(page.getByRole("progressbar")).toHaveAttribute(
+    "aria-valuenow",
+    "50",
+  );
+  await expect(button(page, "Tạm dừng")).toHaveCount(0);
+  await expect(button(page, "Làm mới")).toHaveCount(0);
+  await expect(
+    page.getByRole("region", { name: "Theo cổng" }).getByRole("listitem"),
+  ).toContainText(/Cổng A.*1 lượt từ chối/);
+  advanced = true;
+  await expect(overview).toContainText("3 / 4 vé", { timeout: 10000 });
+  const stale = page.getByText(
+    "Mất kết nối cập nhật. Dữ liệu bên dưới có thể đã cũ.",
+  );
+  fail = true;
+  await expect(stale).toBeVisible({ timeout: 10000 });
+  await expect(overview).toContainText("3 / 4 vé");
+  fail = false;
+  await expect(stale).toHaveCount(0, { timeout: 12000 });
 });
 test("PR49 phân trang tài khoản và mobile", async ({ page }) => {
   await staffFixture(page);
@@ -822,6 +818,76 @@ test("nhân viên: nhiều trang thì không ghi tổng số, có tìm kiếm", 
   ).toBeVisible();
   await expect(page.getByLabel(/Tìm trên trang/)).toBeVisible();
   await expect(button(page, "Trang sau")).toBeEnabled();
+});
+test("giám sát: lần tải đầu lỗi thì tự hồi phục, 0 vé và xem tất cả", async ({
+  page,
+}) => {
+  let fail = true;
+  await page.route(`${base}/${eventId}/checkins/summary`, (r) =>
+    fail
+      ? r.fulfill({ status: 503, json: { message: "Máy chủ tạm ngừng" } })
+      : r.fulfill({
+          json: {
+            success: true,
+            data: {
+              eventId,
+              generatedAt: stamp,
+              suggestedPollIntervalMs: 5000,
+              summary: {
+                validTickets: 0,
+                checkedInTickets: 0,
+                remainingTickets: 0,
+                successfulAttempts: 0,
+                rejectedAttempts: 0,
+                checkinPercentage: 0,
+              },
+              gates: [],
+              timelineLast24Hours: [],
+            },
+          },
+        }),
+  );
+  await page.route(`${base}/${eventId}/checkins?*`, (r) =>
+    r.fulfill({
+      json: {
+        success: true,
+        data: Array.from({ length: 7 }, (_, i) => ({
+          id: `4000000${i}-0000-4000-8000-000000000001`,
+          gateId: null,
+          staffId,
+          staffName: null,
+          method: "MANUAL",
+          outcome: "SUCCESS",
+          reason: null,
+          errorCode: null,
+          checkedInAt: stamp,
+        })),
+        meta: { ...meta, hasMore: true },
+      },
+    }),
+  );
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/organizer/gate-monitor");
+  await expect(button(page, "Thử lại")).toBeVisible();
+  const history = page.getByRole("list", { name: "Lượt quét gần đây" });
+  await expect(history.getByRole("listitem")).toHaveCount(5);
+  await expect(button(page, "Trang sau")).toHaveCount(0);
+  await button(page, "Xem tất cả").click();
+  await expect(history.getByRole("listitem")).toHaveCount(7);
+  await expect(button(page, "Trang sau")).toBeEnabled();
+  fail = false;
+  await expect(
+    page.getByRole("region", { name: "Tổng quan vào cổng" }),
+  ).toContainText("0 / 0 vé", { timeout: 12000 });
+  await expect(page.getByRole("progressbar")).toHaveAttribute(
+    "aria-valuenow",
+    "0",
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
 });
 for (const width of [320, 390, 1280]) {
   test(`header Ban tổ chức dạng viên thuốc ở ${width}px`, async ({ page }) => {
