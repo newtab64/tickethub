@@ -63,6 +63,7 @@ export const organizerOperationsApi = {
       })),
       meta: accounts.meta,
       gates,
+      assignments,
     };
   },
   async createStaff(input: CreateStaff) {

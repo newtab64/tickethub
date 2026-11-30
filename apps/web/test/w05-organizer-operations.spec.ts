@@ -274,20 +274,16 @@ test("PR49 nhân viên: phân trang cổng, gán bằng userId, bỏ phân công
   await gatePicker.press("Enter");
   await expect.poll(() => changes.length).toBe(2);
   expect(changes[1].path).toBe("unassign");
-  await page
-    .getByRole("button", { name: "Khóa tài khoản", exact: true })
-    .click();
-  await page.getByRole("button", { name: "Hủy", exact: true }).click();
+  await button(page, "Nhân viên A").click();
+  await button(page, "Đóng").click();
   expect(changes).toHaveLength(2);
-  await page
-    .getByRole("button", { name: "Khóa tài khoản", exact: true })
-    .click();
-  await page.getByRole("button", { name: "Xác nhận", exact: true }).click();
+  await button(page, "Nhân viên A").click();
+  await button(page, "Khóa tài khoản").click();
   await expect(page.getByText("Đã khóa", { exact: true })).toBeVisible();
   expect(changes[2]).toEqual({ path: "update", body: { status: "LOCKED" } });
-  await page.getByRole("button", { name: "Mở khóa", exact: true }).click();
-  await page.getByRole("button", { name: "Xác nhận", exact: true }).click();
-  await expect(page.getByText("Đang hoạt động", { exact: true })).toBeVisible();
+  await button(page, "Nhân viên A").click();
+  await button(page, "Mở khóa").click();
+  await expect(page.getByText("Đã khóa", { exact: true })).toHaveCount(0);
   await page
     .getByRole("button", { name: "Thêm nhân viên", exact: true })
     .click();
@@ -761,6 +757,71 @@ test("biểu đồ chỉ hiện 14 ngày có doanh thu gần nhất", async ({ p
   const chart = page.getByRole("img", { name: /Doanh thu theo ngày/ });
   await expect(chart.locator(":scope > div")).toHaveCount(14);
   await expect(chart).toHaveAccessibleName(/07\/10\/2026.*20\/10\/2026/);
+});
+test("nhân viên: một trang thì có số lượng, danh sách cổng và hộp thoại", async ({
+  page,
+}) => {
+  await staffFixture(page);
+  await page.route(`${base}/${eventId}/gates?*`, (r) =>
+    r.fulfill({
+      json: {
+        success: true,
+        data: [
+          { id: gateId, name: "Cổng A", locationDesc: "Đường Lê Lợi" },
+          { id: secondGate, name: "Cổng B", locationDesc: null },
+        ],
+        meta: { ...meta, limit: 100 },
+      },
+    }),
+  );
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/organizer/staff");
+  await expect(
+    page.getByRole("heading", { name: "Nhân viên (1)", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel(/Tìm trên trang/)).toHaveCount(0);
+  const gates = page.getByRole("region", { name: "Cổng vào" });
+  await expect(
+    gates.getByRole("heading", { name: "Cổng vào (2)" }),
+  ).toBeVisible();
+  await expect(gates.getByRole("listitem").first()).toContainText(
+    /Cổng A.*Đường Lê Lợi.*1 nhân viên/,
+  );
+  await expect(gates.getByRole("listitem").last()).toContainText("0 nhân viên");
+  await button(page, "Thêm cổng").click();
+  await expect(
+    page.getByRole("dialog", { name: "Tạo cổng vào" }),
+  ).toBeVisible();
+  await button(page, "Đóng").click();
+  await button(page, "Thêm nhân viên").click();
+  await expect(
+    page.getByRole("dialog", { name: "Tạo tài khoản soát vé" }),
+  ).toBeInViewport();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+});
+test("nhân viên: nhiều trang thì không ghi tổng số, có tìm kiếm", async ({
+  page,
+}) => {
+  await staffFixture(page);
+  await page.route(`${staffBase}?*`, (r) =>
+    r.fulfill({
+      json: {
+        success: true,
+        data: [staff],
+        meta: { ...meta, hasMore: true },
+      },
+    }),
+  );
+  await page.goto("/organizer/staff");
+  await expect(
+    page.getByRole("heading", { name: "Nhân viên", level: 2, exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel(/Tìm trên trang/)).toBeVisible();
+  await expect(button(page, "Trang sau")).toBeEnabled();
 });
 for (const width of [320, 390, 1280]) {
   test(`header Ban tổ chức dạng viên thuốc ở ${width}px`, async ({ page }) => {

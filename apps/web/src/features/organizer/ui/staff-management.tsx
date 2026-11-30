@@ -1,27 +1,16 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { ChevronRight } from "lucide-react";
 import { useSession } from "@/features/identity";
 import { Button } from "@/shared/ui/button";
 import { CustomSelect } from "@/shared/ui/custom-select";
 import { Input } from "@/shared/ui/input";
 import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/shared/ui/dialog";
-import {
   organizerOperationsApi as api,
   operationsError,
 } from "../api/organizer-operations-api";
-import {
-  CreateStaffSchema,
-  CreateGateSchema,
-  type CreateStaff,
-  type Staff,
-} from "../domain/operations";
+import type { Staff } from "../domain/operations";
 import {
   Field,
   panelClass,
@@ -29,16 +18,19 @@ import {
   QueryMessage,
   Pagination,
 } from "./operations-shared";
+import {
+  CreateStaffDialog,
+  CreateGateDialog,
+  StaffAccountDialog,
+} from "./staff-dialogs";
+
 export function StaffManagement({ eventId }: { eventId: string }) {
   const { user } = useSession();
   const cache = useQueryClient();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
-  const [formOpen, setFormOpen] = useState(false);
-  const [gateOpen, setGateOpen] = useState(false);
-  const [validation, setValidation] = useState("");
+  const [dialog, setDialog] = useState<"staff" | "gate" | Staff | null>(null);
   const [notice, setNotice] = useState("");
-  const [confirmation, setConfirmation] = useState<Staff | null>(null);
   const queryKey = ["organizer", user?.id, eventId, "staff"];
   const query = useQuery({
     queryKey: [...queryKey, page],
@@ -51,26 +43,6 @@ export function StaffManagement({ eventId }: { eventId: string }) {
       queryKey: ["organizer", user?.id, eventId, "gate-monitor"],
     });
   }
-  const create = useMutation({
-    mutationFn: (input: CreateStaff) => api.createStaff(input),
-    onSuccess: async () => {
-      setFormOpen(false);
-      setNotice(
-        "Đã tạo tài khoản. Chọn cổng ở danh sách để phân công vào sự kiện.",
-      );
-      setPage(1);
-      await invalidate();
-    },
-  });
-  const update = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: "ACTIVE" | "LOCKED" }) =>
-      api.updateStaff(id, { status }),
-    onSuccess: async () => {
-      setConfirmation(null);
-      setNotice("Đã cập nhật trạng thái tài khoản.");
-      await invalidate();
-    },
-  });
   const assign = useMutation({
     mutationFn: ({ id, gateId }: { id: string; gateId: string }) =>
       gateId ? api.assign(eventId, id, gateId) : api.unassign(eventId, id),
@@ -79,44 +51,22 @@ export function StaffManagement({ eventId }: { eventId: string }) {
       await invalidate();
     },
   });
-  const gate = useMutation({
-    mutationFn: (input: { name: string; locationDesc?: string }) =>
-      api.createGate(eventId, input),
-    onSuccess: async () => {
-      setGateOpen(false);
-      setNotice("Đã tạo cổng vào.");
-      await invalidate();
-    },
-  });
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  function open(next: "staff" | "gate" | Staff) {
     setNotice("");
-    const result = CreateStaffSchema.safeParse(
-      Object.fromEntries(new FormData(e.currentTarget)),
-    );
-    if (!result.success) {
-      setValidation(result.error.issues[0]?.message || "Dữ liệu không hợp lệ");
-      return;
-    }
-    setValidation("");
-    create.mutate(result.data);
+    setDialog(next);
   }
-  function submitGate(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const result = CreateGateSchema.safeParse(
-      Object.fromEntries(new FormData(e.currentTarget)),
-    );
-    if (!result.success) {
-      setValidation(result.error.issues[0]?.message || "Dữ liệu không hợp lệ");
-      return;
-    }
-    setValidation("");
-    gate.mutate(result.data);
+  async function done(message: string) {
+    if (dialog === "staff") setPage(1);
+    setDialog(null);
+    setNotice(message);
+    await invalidate();
   }
-  const items = query.data?.items.filter((staff) =>
-    `${staff.fullName} ${staff.email}`
-      .toLocaleLowerCase("vi")
-      .includes(search.trim().toLocaleLowerCase("vi")),
+  const close = () => setDialog(null);
+  const data = query.data;
+  const paged = Boolean(data && (data.meta.page > 1 || data.meta.hasMore));
+  const needle = search.trim().toLocaleLowerCase("vi");
+  const items = data?.items.filter((staff) =>
+    `${staff.fullName} ${staff.email}`.toLocaleLowerCase("vi").includes(needle),
   );
   return (
     <div className="space-y-4">
@@ -125,13 +75,26 @@ export function StaffManagement({ eventId }: { eventId: string }) {
         error={query.error}
         retry={() => void query.refetch()}
       />
-      {query.data && (
-        <section
-          className={`${panelClass} space-y-4`}
-          aria-label="Quản lý nhân viên"
-        >
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="w-full sm:w-80">
+      {notice && (
+        <p role="status" className="text-[15px] text-primary">
+          {notice}
+        </p>
+      )}
+      {data && (
+        <>
+          <section className={`${panelClass} space-y-4`} aria-label="Nhân viên">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <h2 className={sectionTitleClass}>
+                {paged ? "Nhân viên" : `Nhân viên (${data.items.length})`}
+              </h2>
+              <Button
+                className="w-full sm:w-auto"
+                onClick={() => open("staff")}
+              >
+                Thêm nhân viên
+              </Button>
+            </div>
+            {paged && (
               <Field label="Tìm trên trang nhân viên hiện tại">
                 <Input
                   value={search}
@@ -139,275 +102,146 @@ export function StaffManagement({ eventId }: { eventId: string }) {
                   placeholder="Tên hoặc email"
                 />
               </Field>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="link"
-                className="px-2"
-                onClick={() => {
-                  setFormOpen(false);
-                  setGateOpen(!gateOpen);
-                  setValidation("");
-                  gate.reset();
-                }}
-              >
-                Thêm cổng
-              </Button>
-              <Button
-                variant={formOpen || gateOpen ? "link" : "default"}
-                onClick={() => {
-                  setGateOpen(false);
-                  setFormOpen(!formOpen);
-                  setValidation("");
-                  create.reset();
-                }}
-              >
-                {formOpen ? "Đóng biểu mẫu" : "Thêm nhân viên"}
-              </Button>
-            </div>
-          </div>
-          {!query.data.gates.length && (
-            <p role="status" className="text-[13px] text-muted-foreground">
-              Sự kiện chưa có cổng vào. Tạo cổng trước khi phân công nhân viên.
-            </p>
-          )}
-          {notice && (
-            <p role="status" className="text-[15px] text-primary">
-              {notice}
-            </p>
-          )}
-          {formOpen && (
-            <form
-              onSubmit={submit}
-              className="space-y-4 border-y border-border py-4"
-            >
-              <h2 className={sectionTitleClass}>Tạo tài khoản soát vé</h2>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Họ tên">
-                  <Input
-                    name="fullName"
-                    required
-                    maxLength={150}
-                    autoComplete="off"
-                  />
-                </Field>
-                <Field label="Email">
-                  <Input
-                    name="email"
-                    type="email"
-                    required
-                    maxLength={255}
-                    autoComplete="off"
-                  />
-                </Field>
-                <Field label="Mật khẩu ban đầu">
-                  <Input
-                    name="password"
-                    type="password"
-                    required
-                    minLength={12}
-                    maxLength={128}
-                    autoComplete="new-password"
-                  />
-                </Field>
-                <Field label="Số điện thoại (không bắt buộc)">
-                  <Input name="phone" type="tel" maxLength={20} />
-                </Field>
-              </div>
-              <p className="text-[13px] text-muted-foreground">
-                Mật khẩu ít nhất 12 ký tự. Chuyển thông tin đăng nhập qua kênh
-                riêng an toàn.
+            )}
+            {assign.error && (
+              <p role="alert" className="text-[15px] text-destructive">
+                {operationsError(assign.error)}
               </p>
-              {(validation || create.error) && (
-                <p role="alert" className="text-[15px] text-destructive">
-                  {validation || operationsError(create.error)}
-                </p>
-              )}
-              <Button type="submit" disabled={create.isPending}>
-                {create.isPending ? "Đang tạo..." : "Tạo tài khoản"}
-              </Button>
-            </form>
-          )}
-          {gateOpen && (
-            <form
-              className="space-y-4 border-y border-border py-4"
-              onSubmit={submitGate}
-            >
-              <h2 className={sectionTitleClass}>Tạo cổng vào</h2>
-              <Field label="Tên cổng">
-                <Input name="name" required maxLength={100} />
-              </Field>
-              <Field label="Vị trí cổng">
-                <Input name="locationDesc" maxLength={255} />
-              </Field>
-              {(validation || gate.error) && (
-                <p role="alert" className="text-destructive text-[15px]">
-                  {validation || operationsError(gate.error)}
-                </p>
-              )}
-              <Button disabled={gate.isPending} type="submit">
-                {gate.isPending ? "Đang tạo..." : "Tạo cổng"}
-              </Button>
-            </form>
-          )}
-          {(update.error || assign.error) && (
-            <p role="alert" className="text-[15px] text-destructive">
-              {operationsError(update.error || assign.error)}
-            </p>
-          )}
-          <div className="border-t border-border pt-4">
-            <table className="block w-full text-left text-[15px] md:table">
-              <caption className="sr-only">Nhân viên của Ban tổ chức</caption>
-              <thead className="sr-only border-b text-muted-foreground md:not-sr-only md:table-header-group">
-                <tr>
-                  {[
-                    "Nhân viên",
-                    "Phân công ở sự kiện này",
-                    "Trạng thái",
-                    "Thao tác",
-                  ].map((text) => (
-                    <th
-                      key={text}
-                      scope="col"
-                      className="pb-4 pr-4 font-semibold"
+            )}
+            <ul className="divide-y divide-border">
+              {items?.map((staff) => (
+                <li
+                  key={staff.id}
+                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-4"
+                >
+                  <div className="min-w-0 flex-1 basis-48">
+                    <button
+                      type="button"
+                      onClick={() => open(staff)}
+                      className="flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-full text-left font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                     >
-                      {text}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="block md:table-row-group">
-                {items?.map((staff) => (
-                  <tr
-                    key={staff.id}
-                    className="grid min-w-0 grid-cols-2 items-center gap-2 border-b py-4 last:border-0 md:table-row md:py-0"
-                  >
-                    <td className="col-span-2 min-w-0 md:py-4 md:pr-4">
-                      <p className="font-semibold">{staff.fullName}</p>
-                      <p className="mt-2 text-[13px] wrap-anywhere text-muted-foreground">
-                        {staff.email}
-                      </p>
-                    </td>
-                    <td className="col-span-2 min-w-0 md:min-w-44 md:py-4 md:pr-4">
-                      <p className="mb-2 text-[13px] text-muted-foreground md:hidden">
-                        Cổng phân công
-                      </p>
-                      <CustomSelect
-                        ariaLabel={`Cổng của ${staff.fullName}`}
-                        value={staff.gateId || ""}
-                        placeholder="Chưa phân công"
-                        options={[
-                          { value: "", label: "Chưa phân công" },
-                          ...query.data.gates.map((gate) => ({
-                            value: gate.id,
-                            label: gate.name,
-                          })),
-                        ]}
-                        disabled={
-                          assign.isPending ||
-                          update.isPending ||
-                          staff.status === "LOCKED"
-                        }
-                        onChange={(gateId) => {
-                          if (gateId === (staff.gateId || "")) return;
-                          setNotice("");
-                          assign.mutate({ id: staff.id, gateId });
-                        }}
-                        surface
-                        className="w-full [&_[role=listbox]]:min-w-0"
+                      <span className="wrap-anywhere">{staff.fullName}</span>
+                      <ChevronRight
+                        aria-hidden="true"
+                        className="size-4 shrink-0"
                       />
-                    </td>
-                    <td className="min-w-0 md:pr-4 md:whitespace-nowrap">
-                      <span
-                        className={`text-[13px] ${staff.status === "ACTIVE" ? "text-success" : "text-muted-foreground"}`}
-                      >
-                        {staff.status === "ACTIVE"
-                          ? "Đang hoạt động"
-                          : "Đã khóa"}
-                      </span>
-                    </td>
-                    <td className="justify-self-end">
-                      <Button
-                        variant="link"
-                        disabled={update.isPending}
-                        onClick={() => {
-                          update.reset();
-                          setConfirmation(staff);
-                        }}
-                      >
-                        {staff.status === "ACTIVE"
-                          ? "Khóa tài khoản"
-                          : "Mở khóa"}
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </button>
+                    <p className="text-[13px] wrap-anywhere text-muted-foreground">
+                      {staff.email}
+                    </p>
+                    {staff.status === "LOCKED" ? (
+                      <p className="text-[13px] text-muted-foreground">
+                        Đã khóa
+                      </p>
+                    ) : (
+                      !staff.gateId && (
+                        <p className="text-[13px] text-destructive">
+                          Chưa phân công
+                        </p>
+                      )
+                    )}
+                  </div>
+                  <CustomSelect
+                    ariaLabel={`Cổng của ${staff.fullName}`}
+                    value={staff.gateId || ""}
+                    placeholder="Chọn cổng"
+                    options={[
+                      ...(staff.gateId
+                        ? [{ value: "", label: "Bỏ phân công" }]
+                        : []),
+                      ...data.gates.map((gate) => ({
+                        value: gate.id,
+                        label: gate.name,
+                      })),
+                    ]}
+                    disabled={
+                      assign.isPending ||
+                      staff.status === "LOCKED" ||
+                      !data.gates.length
+                    }
+                    onChange={(gateId) => {
+                      if (gateId === (staff.gateId || "")) return;
+                      setNotice("");
+                      assign.mutate({ id: staff.id, gateId });
+                    }}
+                    surface
+                    align="end"
+                    className="w-full sm:w-48 [&_[role=listbox]]:min-w-0"
+                  />
+                </li>
+              ))}
+            </ul>
             {!items?.length && (
               <p className="py-8 text-[15px] text-muted-foreground">
                 {search
                   ? "Không tìm thấy nhân viên phù hợp trên trang này."
-                  : "Chưa có nhân viên trên trang này."}
+                  : "Chưa có nhân viên."}
               </p>
             )}
             <Pagination
-              meta={query.data.meta}
+              meta={data.meta}
               busy={query.isFetching}
-              onPage={(p) => {
-                setPage(p);
+              onPage={(next) => {
+                setPage(next);
                 setSearch("");
               }}
             />
-          </div>
-          <Dialog
-            open={Boolean(confirmation)}
-            onOpenChange={(open) => {
-              if (!open && !update.isPending) setConfirmation(null);
-            }}
-          >
-            <DialogContent showCloseButton={false}>
-              <DialogTitle>
-                {confirmation?.status === "ACTIVE" ? "Khóa" : "Mở khóa"} tài
-                khoản {confirmation?.fullName}?
-              </DialogTitle>
-              <DialogDescription>
-                Thay đổi áp dụng cho tài khoản trên mọi sự kiện, không chỉ sự
-                kiện đang xem.
-              </DialogDescription>
-              <DialogFooter>
-                <Button
-                  autoFocus
-                  variant="link"
-                  disabled={update.isPending}
-                  onClick={() => setConfirmation(null)}
+          </section>
+          <section className={`${panelClass} space-y-4`} aria-label="Cổng vào">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <h2 className={sectionTitleClass}>
+                Cổng vào ({data.gates.length})
+              </h2>
+              <Button
+                variant="outline"
+                className="w-full sm:w-auto"
+                onClick={() => open("gate")}
+              >
+                Thêm cổng
+              </Button>
+            </div>
+            {!data.gates.length && (
+              <p className="text-[13px] text-muted-foreground">
+                Sự kiện chưa có cổng vào. Tạo cổng trước khi phân công nhân
+                viên.
+              </p>
+            )}
+            <ul className="divide-y divide-border">
+              {data.gates.map((gate) => (
+                <li
+                  key={gate.id}
+                  className="flex items-center justify-between gap-4 py-4"
                 >
-                  Hủy
-                </Button>
-                <Button
-                  disabled={update.isPending}
-                  onClick={() => {
-                    if (confirmation)
-                      update.mutate({
-                        id: confirmation.id,
-                        status:
-                          confirmation.status === "ACTIVE"
-                            ? "LOCKED"
-                            : "ACTIVE",
-                      });
-                  }}
-                >
-                  {update.isPending ? "Đang lưu..." : "Xác nhận"}
-                </Button>
-              </DialogFooter>
-              {update.error && (
-                <p role="alert" className="text-[15px] text-destructive">
-                  {operationsError(update.error)}
-                </p>
-              )}
-            </DialogContent>
-          </Dialog>
-        </section>
+                  <div className="min-w-0">
+                    <p className="font-semibold wrap-anywhere">{gate.name}</p>
+                    {gate.locationDesc && (
+                      <p className="text-[13px] wrap-anywhere text-muted-foreground">
+                        {gate.locationDesc}
+                      </p>
+                    )}
+                  </div>
+                  <p className="shrink-0 text-[13px] text-muted-foreground">
+                    {
+                      data.assignments.filter(
+                        (a) => a.gateId === gate.id && a.status === "ACTIVE",
+                      ).length
+                    }{" "}
+                    nhân viên
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      )}
+      {dialog === "staff" && (
+        <CreateStaffDialog onClose={close} onDone={done} />
+      )}
+      {dialog === "gate" && (
+        <CreateGateDialog eventId={eventId} onClose={close} onDone={done} />
+      )}
+      {dialog && typeof dialog === "object" && (
+        <StaffAccountDialog staff={dialog} onClose={close} onDone={done} />
       )}
     </div>
   );

@@ -49,6 +49,7 @@ const STANDARD_FILES = [
     "gate-monitoring",
     "report-exports",
     "report-filter-dialog",
+    "staff-dialogs",
   ].map((name) => `features/organizer/ui/${name}.tsx`),
 ];
 const LOGO = "shared/ui/logo.tsx";
