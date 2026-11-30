@@ -16,11 +16,11 @@ import {
 import {
   PickerField,
   day,
-  OperationsDetails,
+  OperationsDialog,
   QueryMessage,
   Pagination,
-  time,
 } from "./operations-shared";
+import { formatDateTimeVi } from "@/shared/lib/format-vi";
 const labels: Record<ExportJob["status"], string> = {
   PENDING: "Đang chờ xử lý",
   PROCESSING: "Đang tạo tệp",
@@ -28,15 +28,30 @@ const labels: Record<ExportJob["status"], string> = {
   FAILED: "Xuất thất bại",
   EXPIRED: "Đã hết hạn",
 };
-export function ReportExports({
-  eventId,
-  period,
-  ticketTypes,
-}: {
+type Props = {
   eventId: string;
   period: ReportPeriod;
   ticketTypes: { id: string; name: string }[];
-}) {
+};
+
+export function ReportExports(props: Props) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button className="w-full sm:w-auto" onClick={() => setOpen(true)}>
+        Xuất báo cáo
+      </Button>
+      {open && <ExportDialog {...props} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+function ExportDialog({
+  onClose,
+  eventId,
+  period,
+  ticketTypes,
+}: Props & { onClose: () => void }) {
   const { user } = useSession();
   const cache = useQueryClient();
   const [page, setPage] = useState(1);
@@ -48,7 +63,6 @@ export function ReportExports({
     staleTime: 0,
     retry: false,
     refetchInterval: (q) =>
-      !q.state.error &&
       q.state.data?.data.some((job) => isExportPending(job.status))
         ? 3000
         : false,
@@ -83,38 +97,31 @@ export function ReportExports({
     },
   });
   return (
-    <OperationsDetails title="Xuất báo cáo và lịch sử tệp">
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-end gap-4">
-          <div className="w-56">
-            <PickerField label="Định dạng báo cáo">
-              <CustomSelect
-                ariaLabel="Định dạng báo cáo"
-                value={format}
-                disabled={create.isPending}
-                onChange={(value) => setFormat(value as "csv" | "xlsx")}
-                options={[
-                  { value: "csv", label: "CSV" },
-                  { value: "xlsx", label: "Excel (.xlsx)" },
-                ]}
-                className="w-full"
-              />
-            </PickerField>
-          </div>
-          <Button
+    <OperationsDialog
+      title="Xuất báo cáo"
+      description="Tệp được tạo theo kỳ và bộ lọc đang xem."
+      onClose={onClose}
+    >
+      <div className="grid gap-4">
+        <PickerField label="Định dạng báo cáo">
+          <CustomSelect
+            ariaLabel="Định dạng báo cáo"
+            value={format}
             disabled={create.isPending}
-            onClick={() => create.mutate({ period: { ...period }, format })}
-          >
-            {create.isPending ? "Đang gửi yêu cầu..." : "Xuất báo cáo"}
-          </Button>
-          <Button
-            variant="link"
-            disabled={jobs.isFetching}
-            onClick={() => void jobs.refetch()}
-          >
-            Cập nhật danh sách tệp
-          </Button>
-        </div>
+            onChange={(value) => setFormat(value as "csv" | "xlsx")}
+            options={[
+              { value: "csv", label: "CSV" },
+              { value: "xlsx", label: "Excel (.xlsx)" },
+            ]}
+            className="w-full"
+          />
+        </PickerField>
+        <Button
+          disabled={create.isPending}
+          onClick={() => create.mutate({ period: { ...period }, format })}
+        >
+          {create.isPending ? "Đang gửi yêu cầu..." : "Tạo tệp"}
+        </Button>
         {create.isSuccess && (
           <p role="status" className="text-[15px] text-primary">
             Đã gửi yêu cầu xuất báo cáo. Trạng thái sẽ tự cập nhật.
@@ -131,92 +138,60 @@ export function ReportExports({
           retry={() => void jobs.refetch()}
         />
         {jobs.data && (
-          <>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-[15px]">
-                <caption className="sr-only">Lịch sử xuất báo cáo</caption>
-                <thead className="border-b text-[13px] text-muted-foreground">
-                  <tr>
-                    {["Yêu cầu", "Bộ lọc", "Trạng thái", "Tải tệp"].map((v) => (
-                      <th key={v} scope="col" className="pb-4 pr-4">
-                        {v}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {jobs.data.data.map((job) => (
-                    <tr key={job.id} className="border-b last:border-0">
-                      <td className="py-4 pr-4 whitespace-nowrap">
-                        {job.format.toUpperCase()}
-                        <p className="text-[13px] text-muted-foreground">
-                          {time(job.createdAt)}
-                        </p>
-                      </td>
-                      <td className="py-4 pr-4 min-w-44">
-                        <p>
-                          {job.fromDate ? day(job.fromDate) : "Tất cả ngày"}
-                          {job.toDate ? ` đến ${day(job.toDate)}` : ""}
-                        </p>
-                        {job.ticketTypeId && (
-                          <p className="text-[13px]">
-                            Hạng vé:{" "}
-                            {ticketTypes.find(
-                              (type) => type.id === job.ticketTypeId,
-                            )?.name || "Không còn trong danh sách"}
-                          </p>
-                        )}
-                        {job.voucherCode && (
-                          <p className="text-[13px]">
-                            Voucher: {job.voucherCode}
-                          </p>
-                        )}
-                      </td>
-                      <td className="py-4 pr-4">
-                        <span role="status">{labels[job.status]}</span>
-                        {job.expiresAt && (
-                          <p className="text-[13px] text-muted-foreground">
-                            Hạn tải: {time(job.expiresAt)}
-                          </p>
-                        )}
-                        {job.status === "FAILED" && (
-                          <p className="text-[13px] text-destructive">
-                            Vui lòng tạo yêu cầu mới.
-                          </p>
-                        )}
-                      </td>
-                      <td>
-                        <Button
-                          variant="link"
-                          disabled={
-                            job.status !== "COMPLETED" || download.isPending
-                          }
-                          onClick={() => download.mutate(job)}
-                        >
-                          {download.isPending &&
-                          download.variables?.id === job.id
-                            ? "Đang tải..."
-                            : "Tải báo cáo"}
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {!jobs.data.data.length && (
-                <p className="py-6 text-[15px] text-muted-foreground">
-                  Chưa có yêu cầu xuất báo cáo.
-                </p>
-              )}
-            </div>
+          <div>
+            <ul aria-label="Tệp đã tạo" className="divide-y divide-border">
+              {jobs.data.data.map((job) => (
+                <li key={job.id} className="grid gap-2 py-4">
+                  <p className="font-semibold">
+                    {job.format.toUpperCase()} ·{" "}
+                    <span role="status">{labels[job.status]}</span>
+                  </p>
+                  <p className="text-[13px] text-muted-foreground">
+                    {formatDateTimeVi(job.createdAt)} ·{" "}
+                    {job.fromDate ? day(job.fromDate) : "Tất cả ngày"}
+                    {job.toDate ? ` đến ${day(job.toDate)}` : ""}
+                    {job.ticketTypeId
+                      ? ` · Hạng vé: ${ticketTypes.find((type) => type.id === job.ticketTypeId)?.name || "Không còn trong danh sách"}`
+                      : ""}
+                    {job.voucherCode ? ` · Voucher: ${job.voucherCode}` : ""}
+                  </p>
+                  {job.expiresAt && (
+                    <p className="text-[13px] text-muted-foreground">
+                      Hạn tải: {formatDateTimeVi(job.expiresAt)}
+                    </p>
+                  )}
+                  {job.status === "FAILED" && (
+                    <p className="text-[13px] text-destructive">
+                      Vui lòng tạo yêu cầu mới.
+                    </p>
+                  )}
+                  {job.status === "COMPLETED" && (
+                    <Button
+                      variant="outline"
+                      disabled={download.isPending}
+                      onClick={() => download.mutate(job)}
+                    >
+                      {download.isPending && download.variables?.id === job.id
+                        ? "Đang tải..."
+                        : "Tải báo cáo"}
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {!jobs.data.data.length && (
+              <p className="text-[15px] text-muted-foreground">
+                Chưa có yêu cầu xuất báo cáo.
+              </p>
+            )}
             <Pagination
               meta={jobs.data.meta}
               busy={jobs.isFetching}
               onPage={setPage}
             />
-          </>
+          </div>
         )}
       </div>
-    </OperationsDetails>
+    </OperationsDialog>
   );
 }

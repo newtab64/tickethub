@@ -236,6 +236,12 @@ async function staffFixture(page: Page) {
   });
   return changes;
 }
+const button = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true });
+async function openExports(page: Page) {
+  await button(page, "Xuất báo cáo").click();
+  return page.getByRole("dialog", { name: "Xuất báo cáo" });
+}
 async function reportFixture(page: Page) {
   await page.route(`${base}/${eventId}/reports?*`, (r) =>
     r.fulfill({ json: { success: true, data: report } }),
@@ -326,31 +332,47 @@ test("PR49 bộ lọc strict, tiền dạng chuỗi, hoàn âm không bị gán 
       },
     });
   });
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/organizer/events/${eventId}/stats`);
-  await page.getByText("Chi tiết doanh thu", { exact: true }).click();
-  await expect(page.getByText("66.67%", { exact: true })).toBeVisible();
   await expect(page.getByText(/-500\.000/)).toBeVisible();
-  const filters = page.getByText("Bộ lọc báo cáo", { exact: true });
-  await filters.hover();
-  await expect(filters).toHaveCSS("background-color", "rgb(238, 242, 255)");
-  await expect(filters).toHaveCSS("color", "rgb(55, 48, 163)");
-  await filters.click();
+  expect(new URL(queries[0]!).search).toBe("");
+  await expect(button(page, "Từ đầu")).toHaveAttribute("aria-pressed", "true");
+  await button(page, "7 ngày").click();
+  await expect
+    .poll(() => Object.fromEntries(new URL(queries.at(-1)!).searchParams))
+    .toEqual({ fromDate: "2026-10-31", toDate: "2026-11-06" });
+  // Về "Từ đầu" để lịch trong hộp thoại mở ở tháng hiện tại.
+  await button(page, "Từ đầu").click();
+  await button(page, "Tùy chọn").click();
+  const dialog = page.getByRole("dialog", { name: "Lọc báo cáo" });
+  await page.getByLabel("Mã voucher", { exact: true }).fill(" summer ");
+  const type = page.getByRole("combobox", { name: "Hạng vé", exact: true });
+  await type.click();
+  await expect(page.getByRole("option", { name: "VIP" })).toBeInViewport();
+  await type.press("Escape");
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await expect(page.getByLabel("Mã voucher", { exact: true })).toHaveValue(
+    " summer ",
+  );
   await pickDay(page, "Từ ngày", "2");
   await pickDay(page, "Đến ngày", "6");
   await choose(page, "Hạng vé", "VIP");
-  await page.getByLabel("Mã voucher", { exact: true }).fill(" summer ");
-  await page.getByRole("button", { name: "Áp dụng", exact: true }).click();
+  await button(page, "Áp dụng").click();
   await expect
-    .poll(() => new URL(queries.at(-1)!).searchParams.get("voucherCode"))
-    .toBe("SUMMER");
-  expect(Object.fromEntries(new URL(queries.at(-1)!).searchParams)).toEqual({
-    fromDate: "2026-11-02",
-    toDate: "2026-11-06",
-    ticketTypeId: gateId,
-    voucherCode: "SUMMER",
-  });
+    .poll(() => Object.fromEntries(new URL(queries.at(-1)!).searchParams))
+    .toEqual({
+      fromDate: "2026-11-02",
+      toDate: "2026-11-06",
+      ticketTypeId: gateId,
+      voucherCode: "SUMMER",
+    });
+  await expect(button(page, "Tùy chọn")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await expect(
-    page.getByRole("heading", { name: "Tiền thực thu theo ngày" }),
+    page.getByText("02/11/2026 đến 06/11/2026", { exact: false }),
   ).toBeVisible();
 });
 test("PR49 xuất XLSX nền, khôi phục sau F5, tải bằng Bearer qua endpoint tương đối", async ({
@@ -403,33 +425,22 @@ test("PR49 xuất XLSX nền, khôi phục sau F5, tải bằng Bearer qua endpo
     });
   });
   await page.goto("/organizer/dashboard");
-  await page.getByText("Chi tiết doanh thu", { exact: true }).click();
-  await expect(page.getByText("66.67%", { exact: true })).toBeVisible();
-  await page.getByText("Chi tiết doanh thu", { exact: true }).click();
-  await page.getByText("Bộ lọc báo cáo", { exact: true }).click();
-  await pickDay(page, "Từ ngày", "2");
-  await pickDay(page, "Đến ngày", "6");
-  await page.getByRole("button", { name: "Áp dụng", exact: true }).click();
-  await page.getByText("Xuất báo cáo và lịch sử tệp", { exact: true }).click();
-  await page.getByText("Bộ lọc báo cáo", { exact: true }).click();
-  await captureEvidence(page, "revenue-dashboard.png");
-  await choose(page, "Định dạng báo cáo", "Excel (.xlsx)");
-  await page.getByRole("button", { name: "Xuất báo cáo", exact: true }).click();
-  await expect(page.getByText("Đang tạo tệp", { exact: true })).toBeVisible();
-  expect(body).toEqual({
-    fromDate: "2026-11-02",
-    toDate: "2026-11-06",
-    format: "xlsx",
-  });
-  await page.reload();
-  await page.getByText("Xuất báo cáo và lịch sử tệp", { exact: true }).click();
-  await expect(page.getByText("Đang tạo tệp", { exact: true })).toBeVisible();
-  complete = true;
   await expect(
-    page.getByRole("button", { name: "Tải báo cáo", exact: true }),
-  ).toBeEnabled({ timeout: 10000 });
+    page.getByRole("region", { name: "Tổng quan doanh thu" }),
+  ).toContainText("3 vé");
+  await captureEvidence(page, "revenue-dashboard.png");
+  let dialog = await openExports(page);
+  await choose(page, "Định dạng báo cáo", "Excel (.xlsx)");
+  await button(page, "Tạo tệp").click();
+  await expect(dialog.getByText("Đang tạo tệp", { exact: true })).toBeVisible();
+  expect(body).toEqual({ format: "xlsx" });
+  await page.reload();
+  dialog = await openExports(page);
+  await expect(dialog.getByText("Đang tạo tệp", { exact: true })).toBeVisible();
+  complete = true;
+  await expect(button(page, "Tải báo cáo")).toBeEnabled({ timeout: 10000 });
   const pending = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Tải báo cáo", exact: true }).click();
+  await button(page, "Tải báo cáo").click();
   const file = await pending;
   expect(file.suggestedFilename()).toBe(`event-report-${jobId}.xlsx`);
   expect((await readFile((await file.path())!)).toString()).toBe(
@@ -445,7 +456,7 @@ test("PR49 API thiếu không giả số liệu", async ({ page }) => {
     page.getByRole("alert").filter({ hasText: "Chưa tải được dữ liệu này" }),
   ).toBeVisible();
   await expect(
-    page.getByText("Tiền thu sau hoàn", { exact: true }),
+    page.getByText("Doanh thu sau hoàn tiền", { exact: true }),
   ).toHaveCount(0);
 });
 test("PR49 giám sát gồm cả lượt từ chối, tự poll và cảnh báo snapshot cũ", async ({
@@ -643,7 +654,7 @@ test("PR49 job EXPIRED và lỗi 410 không tải tệp giả", async ({ page })
     r.fulfill({ status: 410, json: { message: "EXPORT_EXPIRED" } }),
   );
   await page.goto("/organizer/dashboard");
-  await page.getByText("Xuất báo cáo và lịch sử tệp", { exact: true }).click();
+  await openExports(page);
   await page.getByRole("button", { name: "Tải báo cáo", exact: true }).click();
   await expect(
     page.getByText("Tệp báo cáo đã hết hạn. Vui lòng tạo báo cáo mới."),
@@ -694,7 +705,7 @@ test("PR49 tải tệp refresh token một lần khi 401", async ({ page }) => {
     return r.fulfill({ body: "protected-by-refresh", contentType: "text/csv" });
   });
   await page.goto("/organizer/dashboard");
-  await page.getByText("Xuất báo cáo và lịch sử tệp", { exact: true }).click();
+  await openExports(page);
   const pending = page.waitForEvent("download");
   await page.getByRole("button", { name: "Tải báo cáo", exact: true }).click();
   await pending;
@@ -715,19 +726,41 @@ test("giữ sự kiện đã chọn khi chuyển tab và tải lại", async ({ 
   await expect(page).toHaveURL(`/organizer/staff?eventId=${secondId}`);
   await expect(picker).toHaveText("Sự kiện thứ hai");
 });
-test("báo cáo ghi thời điểm cập nhật, ngày kiểu Việt Nam, một nút chính", async ({
+test("doanh thu: hai số chính, ngày kiểu Việt Nam, một nút chính", async ({
   page,
 }) => {
   await reportFixture(page);
   await page.goto("/organizer/dashboard");
-  await expect(page.getByText(/Số liệu cập nhật lúc .*10:00/)).toBeVisible();
+  for (const text of [
+    "Doanh thu sau hoàn tiền",
+    "Vé đã bán",
+    "Đã trừ 200.000 ₫ hoàn cho khách",
+    "1 vé đã hủy",
+    "Chưa trừ hoàn tiền",
+  ])
+    await expect(page.getByText(text, { exact: true })).toBeVisible();
   await expect(
-    page.getByText("Kỳ báo cáo: 01/11/2026 đến 06/11/2026"),
+    page.getByRole("region", { name: "Tổng quan doanh thu" }),
+  ).toContainText("3 vé");
+  await expect(
+    page.getByText("Cập nhật lúc 06/11/2026", { exact: false }),
   ).toBeVisible();
-  await page.getByText("Bộ lọc báo cáo", { exact: true }).click();
-  await expect(
-    page.getByRole("button", { name: "Áp dụng", exact: true }),
-  ).toHaveAttribute("data-variant", "outline");
+  await expect(page.locator('main [data-variant="default"]')).toHaveText([
+    "Xuất báo cáo",
+  ]);
+});
+test("biểu đồ chỉ hiện 14 ngày có doanh thu gần nhất", async ({ page }) => {
+  const sales = Array.from({ length: 20 }, (_, i) => ({
+    ...report.sales[0]!,
+    sale_date: `2026-10-${String(i + 1).padStart(2, "0")}`,
+  }));
+  await page.route(`${base}/${eventId}/reports?*`, (r) =>
+    r.fulfill({ json: { success: true, data: { ...report, sales } } }),
+  );
+  await page.goto("/organizer/dashboard");
+  const chart = page.getByRole("img", { name: /Doanh thu theo ngày/ });
+  await expect(chart.locator(":scope > div")).toHaveCount(14);
+  await expect(chart).toHaveAccessibleName(/07\/10\/2026.*20\/10\/2026/);
 });
 for (const width of [320, 390, 1280]) {
   test(`header Ban tổ chức dạng viên thuốc ở ${width}px`, async ({ page }) => {

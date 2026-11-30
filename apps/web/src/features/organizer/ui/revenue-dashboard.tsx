@@ -1,35 +1,50 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSession } from "@/features/identity";
 import { Button } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/input";
-import { CustomSelect } from "@/shared/ui/custom-select";
-import { DatePicker } from "@/shared/ui/date-picker";
-import { formatNumberVi, formatVndCurrency } from "@/shared/lib/format-vi";
+import { cn } from "@/shared/lib/utils";
+import {
+  formatDateTimeVi,
+  formatNumberVi,
+  formatVndCurrency,
+} from "@/shared/lib/format-vi";
 import { organizerOperationsApi as api } from "../api/organizer-operations-api";
 import {
-  initialPeriod,
-  validatePeriod,
+  periodPreset,
   salesGroups,
+  type PeriodPreset,
+  type ReportPeriod,
 } from "../domain/operations";
 import {
-  Field,
-  Metric,
-  OperationsDetails,
   panelClass,
   sectionTitleClass,
   QueryMessage,
-  PickerField,
   day,
-  time,
 } from "./operations-shared";
 import { ReportExports } from "./report-exports";
+import { ReportFilterDialog } from "./report-filter-dialog";
+
+const presets: [PeriodPreset, string][] = [
+  ["week", "7 ngày"],
+  ["month", "Tháng này"],
+  ["all", "Từ đầu"],
+];
+const CHART_DAYS = 14;
+const chip = (active: boolean) =>
+  cn(
+    active &&
+      "bg-foreground text-background ring-foreground hover:bg-foreground",
+  );
+
 export function RevenueDashboard({ eventId }: { eventId: string }) {
   const { user } = useSession();
-  const [period, setPeriod] = useState(initialPeriod);
-  const [draft, setDraft] = useState(period);
-  const [error, setError] = useState("");
+  const [filter, setFilter] = useState<{
+    preset: PeriodPreset | "custom";
+    period: ReportPeriod;
+  }>({ preset: "all", period: periodPreset("all") });
+  const [filtering, setFiltering] = useState(false);
+  const { period } = filter;
   const report = useQuery({
     queryKey: ["organizer", user?.id, eventId, "report", period],
     queryFn: ({ signal }) => api.report(eventId, period, signal),
@@ -40,109 +55,65 @@ export function RevenueDashboard({ eventId }: { eventId: string }) {
     queryFn: ({ signal }) => api.ticketTypes(eventId, signal),
     retry: false,
   });
-  function apply(e: FormEvent) {
-    e.preventDefault();
-    const issue = validatePeriod(draft);
-    setError(issue || "");
-    if (!issue)
-      setPeriod({
-        ...draft,
-        voucherCode: draft.voucherCode?.trim().toUpperCase(),
-      });
-  }
   const data = report.data;
   const summary = data?.summary;
   const groups = salesGroups(data?.sales || []);
-  const maxRevenue = Math.max(1, ...groups.daily.map((day) => day.revenue));
+  const days = groups.daily.slice(-CHART_DAYS);
+  const maxRevenue = Math.max(1, ...days.map((sale) => sale.revenue));
+  const filterNote = [
+    period.from ? `${day(period.from)} đến ${day(period.to)}` : "",
+    period.ticketTypeId
+      ? `Hạng vé: ${types.data?.find((type) => type.id === period.ticketTypeId)?.name || "Đã chọn"}`
+      : "",
+    period.voucherCode ? `Voucher: ${period.voucherCode}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <div className="space-y-4">
-      <OperationsDetails title="Bộ lọc báo cáo">
-        <form onSubmit={apply} className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <PickerField label="Từ ngày">
-              <DatePicker
-                ariaLabel="Từ ngày"
-                value={draft.from}
-                onChange={(from) => setDraft({ ...draft, from })}
-              />
-            </PickerField>
-            <PickerField label="Đến ngày">
-              <DatePicker
-                ariaLabel="Đến ngày"
-                value={draft.to}
-                minDate={draft.from}
-                onChange={(to) => setDraft({ ...draft, to })}
-              />
-            </PickerField>
-            <PickerField label="Hạng vé">
-              <CustomSelect
-                ariaLabel="Hạng vé"
-                disabled={!types.data}
-                value={draft.ticketTypeId || ""}
-                onChange={(ticketTypeId) =>
-                  setDraft({ ...draft, ticketTypeId })
-                }
-                options={[
-                  { value: "", label: "Tất cả hạng vé" },
-                  ...(types.data ?? []).map(({ id, name }) => ({
-                    value: id,
-                    label: name,
-                  })),
-                ]}
-                className="w-full"
-              />
-            </PickerField>
-            <Field label="Mã voucher">
-              <Input
-                maxLength={50}
-                value={draft.voucherCode || ""}
-                onChange={(e) =>
-                  setDraft({ ...draft, voucherCode: e.target.value })
-                }
-                placeholder="Tất cả voucher"
-              />
-            </Field>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" variant="outline">
-              Áp dụng
-            </Button>
-            <Button
-              type="button"
-              variant="link"
-              disabled={report.isFetching}
-              onClick={() => void report.refetch()}
-            >
-              Làm mới
-            </Button>
-          </div>
-          {error && (
-            <p role="alert" className="text-[15px] text-destructive">
-              {error}
-            </p>
-          )}
-          {types.error && (
-            <p className="text-[13px] text-destructive">
-              Chưa tải được danh sách hạng vé.{" "}
-              <Button
-                type="button"
-                variant="link"
-                className="px-2"
-                onClick={() => void types.refetch()}
-              >
-                Thử lại
-              </Button>
-            </p>
-          )}
-        </form>
-      </OperationsDetails>
-      <p className="text-[13px] text-muted-foreground">
-        Kỳ báo cáo: {day(period.from)} đến {day(period.to)}
-        {period.ticketTypeId
-          ? ` · Hạng vé: ${types.data?.find((type) => type.id === period.ticketTypeId)?.name || "Đã chọn"}`
-          : ""}
-        {period.voucherCode ? ` · Voucher: ${period.voucherCode}` : ""}
-      </p>
+      <div
+        role="group"
+        aria-label="Kỳ báo cáo"
+        className="flex flex-wrap gap-2"
+      >
+        {presets.map(([preset, label]) => (
+          <Button
+            key={preset}
+            variant="surface"
+            aria-pressed={filter.preset === preset}
+            className={chip(filter.preset === preset)}
+            onClick={() => setFilter({ preset, period: periodPreset(preset) })}
+          >
+            {label}
+          </Button>
+        ))}
+        <Button
+          variant="surface"
+          aria-pressed={filter.preset === "custom"}
+          className={chip(filter.preset === "custom")}
+          onClick={() => setFiltering(true)}
+        >
+          Tùy chọn
+        </Button>
+      </div>
+      {filter.preset === "custom" && filterNote && (
+        <p className="text-[13px] text-muted-foreground">
+          Đang lọc: {filterNote}
+        </p>
+      )}
+      {filtering && (
+        <ReportFilterDialog
+          period={period}
+          ticketTypes={types.data}
+          typesFailed={Boolean(types.error)}
+          retryTypes={() => void types.refetch()}
+          onApply={(next) => {
+            setFilter({ preset: "custom", period: next });
+            setFiltering(false);
+          }}
+          onClose={() => setFiltering(false)}
+        />
+      )}
       <QueryMessage
         loading={report.isPending}
         error={report.error}
@@ -160,118 +131,93 @@ export function RevenueDashboard({ eventId }: { eventId: string }) {
             className={`${panelClass} space-y-6`}
             aria-label="Tổng quan doanh thu"
           >
-            <p className="text-[13px] text-muted-foreground">
-              Số liệu cập nhật lúc {time(summary.refreshed_at)}
-            </p>
-            <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-              <Metric
-                label="Tiền thu sau hoàn"
-                value={formatVndCurrency(summary.net_revenue)}
-              />
-              <Metric
-                label="Tiền thực thu"
-                value={formatVndCurrency(summary.paid_revenue)}
-              />
-              <Metric
-                label="Tiền đã hoàn"
-                value={formatVndCurrency(summary.total_refunded_amount)}
-              />
+            <dl className="grid gap-4 sm:grid-cols-2">
+              {[
+                {
+                  label: "Doanh thu sau hoàn tiền",
+                  value: formatVndCurrency(summary.net_revenue),
+                  note: `Đã trừ ${formatVndCurrency(summary.total_refunded_amount)} hoàn cho khách`,
+                },
+                {
+                  label: "Vé đã bán",
+                  value: `${formatNumberVi(summary.total_sold_tickets)} vé`,
+                  note: `${formatNumberVi(summary.total_cancelled_tickets)} vé đã hủy`,
+                },
+              ].map((item) => (
+                <div key={item.label} className="min-w-0">
+                  <dt className="text-[13px] text-muted-foreground">
+                    {item.label}
+                  </dt>
+                  <dd className="text-[28px] font-semibold tracking-tight wrap-anywhere tabular-nums">
+                    {item.value}
+                  </dd>
+                  <dd className="text-[13px] text-muted-foreground">
+                    {item.note}
+                  </dd>
+                </div>
+              ))}
             </dl>
-            <div className="space-y-4 border-t border-border pt-4">
-              <h2 className={sectionTitleClass}>Tiền thực thu theo ngày</h2>
-              {!groups.daily.length ? (
+            <div className="space-y-4">
+              <h2 className={sectionTitleClass}>Doanh thu theo ngày</h2>
+              {!days.length ? (
                 <p className="text-[15px] text-muted-foreground">
                   Chưa có khoản thu trong khoảng thời gian này.
                 </p>
               ) : (
-                <div className="space-y-4">
-                  {groups.daily.map((sale) => (
-                    <div
-                      key={sale.date}
-                      className="grid grid-cols-[6rem_1fr] sm:grid-cols-[6rem_1fr_9rem] items-center gap-x-4 gap-y-2 text-[13px]"
-                    >
-                      <span>{day(sale.date)}</span>
+                <>
+                  <div
+                    role="img"
+                    aria-label={`Doanh thu theo ngày, chưa trừ hoàn tiền. ${days.map((sale) => `${day(sale.date)}: ${formatVndCurrency(sale.revenue)}`).join("; ")}`}
+                    className="flex h-32 items-end gap-2"
+                  >
+                    {days.map((sale) => (
                       <div
-                        className="h-2 overflow-hidden rounded-full bg-fill"
-                        aria-hidden="true"
-                      >
-                        <div
-                          className="h-full rounded-full bg-primary"
-                          style={{
-                            width: `${(Math.max(0, sale.revenue) / maxRevenue) * 100}%`,
-                          }}
-                        />
-                      </div>
-                      <span className="col-start-2 sm:col-start-auto tabular-nums sm:text-right">
-                        {formatVndCurrency(sale.revenue)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+                        key={sale.date}
+                        title={`${day(sale.date)}: ${formatVndCurrency(sale.revenue)}`}
+                        className="min-h-2 max-w-16 flex-1 rounded-t-lg bg-primary"
+                        style={{
+                          height: `${(Math.max(0, sale.revenue) / maxRevenue) * 100}%`,
+                        }}
+                      />
+                    ))}
+                  </div>
+                  <p className="flex justify-between gap-4 text-[13px] text-muted-foreground">
+                    <span>{day(days[0]!.date)}</span>
+                    {days.length > 1 && <span>{day(days.at(-1)!.date)}</span>}
+                  </p>
+                </>
               )}
             </div>
+            <p className="text-[13px] text-muted-foreground">
+              Cập nhật lúc {formatDateTimeVi(summary.refreshed_at)}
+            </p>
           </section>
-          <OperationsDetails title="Chi tiết doanh thu">
-            <dl className="mb-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
-              <Metric
-                label="Vé còn hiệu lực"
-                value={formatNumberVi(summary.total_sold_tickets)}
-                note="Vé đã bán và chưa hủy"
-              />
-              <Metric
-                label="Tỷ lệ vào cổng"
-                value={`${summary.checkin_percentage.toFixed(2)}%`}
-                note={`${formatNumberVi(summary.total_checked_in_tickets)} vé đã vào cổng trong nhóm vé bán của kỳ`}
-              />
-              <Metric
-                label="Tỷ lệ hủy vé"
-                value={
-                  data?.analytics
-                    ? `${data.analytics.cancellationPercentage.toFixed(2)}%`
-                    : "Chưa có dữ liệu"
-                }
-                note={`${formatNumberVi(summary.total_cancelled_tickets)} vé đã hủy trong nhóm vé của kỳ`}
-              />
-            </dl>
-            <div className="overflow-x-auto border-t border-border pt-4">
-              <table className="w-full text-[15px] text-left">
-                <caption className={`${sectionTitleClass} mb-4 text-left`}>
-                  Vé bán theo hạng
-                </caption>
-                <thead className="border-b text-[13px] text-muted-foreground">
-                  <tr>
-                    <th scope="col" className="py-4">
-                      Hạng vé
-                    </th>
-                    <th scope="col" className="text-right py-4">
-                      Vé còn hiệu lực
-                    </th>
-                    <th scope="col" className="text-right py-4">
-                      Tiền thực thu
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {groups.ticketTypes.map((item) => (
-                    <tr key={item.id} className="border-b last:border-0">
-                      <td className="py-4 pr-4">{item.name}</td>
-                      <td className="py-4 text-right tabular-nums">
-                        {formatNumberVi(item.sold)}
-                      </td>
-                      <td className="py-4 text-right tabular-nums">
-                        {formatVndCurrency(item.revenue)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {!groups.ticketTypes.length && (
-                <p className="text-[15px] text-muted-foreground py-6">
-                  Chưa có doanh số theo hạng vé trong kỳ.
-                </p>
-              )}
-            </div>
-          </OperationsDetails>
+          {Boolean(groups.ticketTypes.length) && (
+            <section className={panelClass} aria-label="Theo hạng vé">
+              <h2 className={sectionTitleClass}>Theo hạng vé</h2>
+              <p className="text-[13px] text-muted-foreground">
+                Chưa trừ hoàn tiền
+              </p>
+              <ul className="divide-y divide-border">
+                {groups.ticketTypes.map((item) => (
+                  <li
+                    key={item.id}
+                    className="flex items-center justify-between gap-4 py-4"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold">{item.name}</p>
+                      <p className="text-[13px] text-muted-foreground">
+                        {formatNumberVi(item.sold)} vé
+                      </p>
+                    </div>
+                    <p className="font-semibold tabular-nums">
+                      {formatVndCurrency(item.revenue)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </>
       )}
       <ReportExports

@@ -4,6 +4,7 @@ import {
   validatePeriod,
   periodInput,
   periodQuery,
+  periodPreset,
   ReportSchema,
   StaffSchema,
   AssignmentSchema,
@@ -200,4 +201,19 @@ test("báo cáo nhận phí đã quyết toán từ backend", () => {
     ReportSchema.safeParse({ ...raw, analytics: { ...raw.analytics, fees } })
       .success,
   );
+});
+test("kỳ chọn nhanh tính theo ngày Việt Nam", () => {
+  const now = new Date("2026-11-30T18:00:00Z"); // 01/12 giờ Việt Nam
+  assert.deepEqual(periodPreset("week", now), {
+    from: "2026-11-25",
+    to: "2026-12-01",
+  });
+  assert.deepEqual(periodPreset("month", now), {
+    from: "2026-12-01",
+    to: "2026-12-01",
+  });
+  assert.deepEqual(periodPreset("all", now), { from: "", to: "" });
+  assert.equal(validatePeriod({ from: "", to: "" }), null);
+  assert.deepEqual(periodInput({ from: "", to: "" }), {});
+  assert.ok(validatePeriod({ from: "2026-11-01", to: "" }));
 });

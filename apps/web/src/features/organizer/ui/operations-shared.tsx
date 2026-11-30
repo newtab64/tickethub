@@ -5,6 +5,12 @@ import { ChevronDown } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { formatDateVi } from "@/shared/lib/format-vi";
 import { Button } from "@/shared/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/shared/ui/dialog";
 import { operationsError } from "../api/organizer-operations-api";
 import type { PageMeta } from "../domain/operations";
 
@@ -127,6 +133,42 @@ export function PickerField({
 }
 
 export const day = (isoDate: string) => formatDateVi(`${isoDate}T00:00:00`);
+
+/** Hộp thoại cuộn được trên màn thấp và không đóng khi Esc đang dành cho ô chọn. */
+export function OperationsDialog({
+  title,
+  description,
+  busy = false,
+  onClose,
+  children,
+}: {
+  title: string;
+  description?: string;
+  busy?: boolean;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
+      <DialogContent
+        showCloseButton={false}
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
+        {...(description ? {} : { "aria-describedby": undefined })}
+        onEscapeKeyDown={(event) => {
+          if (document.activeElement?.getAttribute("aria-expanded") === "true")
+            event.preventDefault();
+        }}
+      >
+        <DialogTitle>{title}</DialogTitle>
+        {description && <DialogDescription>{description}</DialogDescription>}
+        {children}
+        <Button variant="link" disabled={busy} onClick={onClose}>
+          Đóng
+        </Button>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 export function Pagination({
   meta,

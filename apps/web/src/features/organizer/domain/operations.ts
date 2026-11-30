@@ -202,13 +202,16 @@ export function scanRejection(code: string): string {
   return rejections[code] || "Không soát được vé";
 }
 export function validatePeriod(period: ReportPeriod): string | null {
-  if (
-    !z.iso.date().safeParse(period.from).success ||
-    !z.iso.date().safeParse(period.to).success
-  )
-    return "Vui lòng chọn đủ ngày bắt đầu và kết thúc";
-  if (period.from > period.to)
-    return "Ngày kết thúc phải từ ngày bắt đầu trở đi";
+  // Để trống cả hai ngày nghĩa là không giới hạn thời gian.
+  if (period.from || period.to) {
+    if (
+      !z.iso.date().safeParse(period.from).success ||
+      !z.iso.date().safeParse(period.to).success
+    )
+      return "Vui lòng chọn đủ ngày bắt đầu và kết thúc";
+    if (period.from > period.to)
+      return "Ngày kết thúc phải từ ngày bắt đầu trở đi";
+  }
   if (period.ticketTypeId && !z.uuid().safeParse(period.ticketTypeId).success)
     return "Hạng vé không hợp lệ";
   if ((period.voucherCode?.trim().length || 0) > 50)
@@ -219,8 +222,7 @@ export function periodInput(period: ReportPeriod) {
   const error = validatePeriod(period);
   if (error) throw new Error(error);
   return {
-    fromDate: period.from,
-    toDate: period.to,
+    ...(period.from ? { fromDate: period.from, toDate: period.to } : {}),
     ...(period.ticketTypeId ? { ticketTypeId: period.ticketTypeId } : {}),
     ...(period.voucherCode?.trim()
       ? { voucherCode: period.voucherCode.trim().toUpperCase() }
@@ -261,14 +263,26 @@ export function salesGroups(sales: Report["sales"]) {
     ticketTypes: [...types.values()],
   };
 }
-export function initialPeriod(): ReportPeriod {
-  const today = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Ho_Chi_Minh",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
-  return { from: `${today.slice(0, 7)}-01`, to: today };
+const vietnamDay = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Ho_Chi_Minh",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+export type PeriodPreset = "week" | "month" | "all";
+export function periodPreset(
+  preset: PeriodPreset,
+  now: Date = new Date(),
+): ReportPeriod {
+  if (preset === "all") return { from: "", to: "" };
+  const to = vietnamDay.format(now);
+  return {
+    from:
+      preset === "month"
+        ? `${to.slice(0, 7)}-01`
+        : vietnamDay.format(new Date(now.getTime() - 6 * 86_400_000)),
+    to,
+  };
 }
 export function isExportPending(status: ExportJob["status"]) {
   return status === "PENDING" || status === "PROCESSING";
