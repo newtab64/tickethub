@@ -108,7 +108,7 @@ export class DrizzleUserRepository implements UserRepository {
       .update(users)
       .set({
         failedLoginAttempts: sql`${users.failedLoginAttempts} + 1`,
-        lockedUntil: sql`CASE WHEN ${users.failedLoginAttempts} + 1 >= ${maxAttempts} THEN ${lockUntil} ELSE ${users.lockedUntil} END`,
+        lockedUntil: sql`CASE WHEN ${users.failedLoginAttempts} + 1 >= ${maxAttempts} THEN ${lockUntil.toISOString()}::timestamptz ELSE ${users.lockedUntil} END`,
         updatedAt: at,
       })
       .where(eq(users.id, userId))

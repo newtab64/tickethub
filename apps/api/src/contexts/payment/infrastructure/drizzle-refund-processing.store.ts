@@ -286,10 +286,9 @@ export class DrizzleRefundProcessingStore implements RefundProcessingStore {
       await tx
         .update(refunds)
         .set({
-          status: input.giveUp ? RefundStatus.FAILED : RefundStatus.PENDING,
+          status: RefundStatus.PENDING,
           retryCount: input.retryCount,
           errorMessage: input.message,
-          ...(input.giveUp ? { processedAt: input.now } : {}),
           updatedAt: input.now,
         })
         .where(inArray(refunds.id, input.refundIds));
