@@ -1,5 +1,6 @@
 import {
   Inject,
+  Optional,
   ParseUUIDPipe,
   Controller,
   Post,
@@ -180,18 +181,26 @@ export class PublicEventsController {
     @Inject(EventReadModel)
     private readonly readModel: EventReadModel,
 
-    @Inject(EventDiscoveryService)
-    private readonly discovery: EventDiscoveryService,
-
     @Inject(SeatStreamService)
     private readonly seatStreamService: SeatStreamService,
+
+    @Optional()
+    @Inject(EventDiscoveryService)
+    private readonly discovery?: EventDiscoveryService,
   ) {}
 
   // GET /api/v1/events/discovery
   // Tra ve danh sach Spotlight, Noi bat trang dau va danh sach su kien kem hotScore
   @Get("discovery")
   async getDiscovery() {
-    const data = await mapEventErrors(() => this.discovery.getDiscovery());
+    if (!this.discovery) {
+      return {
+        success: true,
+        data: { spotlight: [], featured: [], items: [] },
+      };
+    }
+    const discovery = this.discovery;
+    const data = await mapEventErrors(() => discovery.getDiscovery());
     return {
       success: true,
       data,
