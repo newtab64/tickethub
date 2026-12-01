@@ -89,8 +89,8 @@ export function EventDetailPage({ event }: { event: PublicEvent }) {
         id="event-stage-hero"
         className="bg-surface-dark pt-24 pb-8 text-background sm:pt-26 sm:pb-10"
       >
-        <div className="mx-auto grid max-w-252 items-center gap-6 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
-          <div className="min-w-0 break-words">
+        <div className="mx-auto grid max-w-252 grid-cols-[minmax(0,1fr)] items-center gap-6 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
+          <div className="min-w-0 [overflow-wrap:anywhere]">
             <span className="inline-flex h-6 items-center rounded-full bg-background/12 px-3 text-[13px] font-semibold text-background/90">
               {event.category} · {event.city}
             </span>
@@ -130,7 +130,7 @@ export function EventDetailPage({ event }: { event: PublicEvent }) {
       </section>
 
       <div className="mx-auto max-w-252 px-4 pt-6 sm:px-6">
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="flex min-w-0 flex-col gap-4">
             <EventTicketsSection
               eventId={event.id}
@@ -146,10 +146,10 @@ export function EventDetailPage({ event }: { event: PublicEvent }) {
 
             <section
               aria-labelledby="venue"
-              className={cn(CARD, "break-words")}
+              className={cn(CARD, "[overflow-wrap:anywhere]")}
             >
               <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
-                <div className="min-w-0">
+                <div className="min-w-0 max-w-full [overflow-wrap:anywhere]">
                   <h2 id="venue" className={HEADING}>
                     Địa điểm
                   </h2>

@@ -29,6 +29,7 @@ export class OrganizerEventService {
   constructor(
     private readonly events: EventRepository,
     private readonly profiles: OrganizerProfileLookup,
+    private readonly options: { allowPastStart?: boolean } = {},
   ) {}
 
   private async verifiedProfile(userId: string): Promise<OrganizerProfileRef> {
@@ -37,7 +38,7 @@ export class OrganizerEventService {
 
   async createEvent(userId: string, dto: CreateEventRequest) {
     const profile = await this.verifiedProfile(userId);
-    assertValidCreateEventSchedule(dto, new Date());
+    assertValidCreateEventSchedule(dto, new Date(), this.options);
     if (await this.events.slugExists(dto.slug)) {
       throw eventErrors.slugExists(dto.slug);
     }

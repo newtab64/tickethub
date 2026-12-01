@@ -146,9 +146,11 @@ export function EventTicketsSection({
                   highlighted && "bg-accent",
                 )}
               >
-                <div className="min-w-0 break-words">
+                <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-semibold">{type.name}</p>
+                    <p className="min-w-0 max-w-full font-semibold [overflow-wrap:anywhere]">
+                      {type.name}
+                    </p>
                     <Badge variant={AVAILABILITY_TONE[label]}>{label}</Badge>
                   </div>
                   <p className="mt-0.5 text-[13px] text-muted-foreground">

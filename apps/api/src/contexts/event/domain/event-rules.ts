@@ -27,6 +27,7 @@ const DEFAULT_EXTRA_ZONE_MAX_CAPACITY = 1000;
 export function assertValidCreateEventSchedule(
   dto: Pick<CreateEventRequest, "startTime" | "endTime">,
   now: Date,
+  options: { allowPastStart?: boolean } = {},
 ): void {
   const startMs = new Date(dto.startTime).getTime();
   const endMs = new Date(dto.endTime).getTime();
@@ -35,7 +36,7 @@ export function assertValidCreateEventSchedule(
       "Thời gian bắt đầu hoặc kết thúc không hợp lệ",
     );
   }
-  if (startMs <= now.getTime()) {
+  if (!options.allowPastStart && startMs <= now.getTime()) {
     throw eventErrors.invalidSchedule("Thời gian bắt đầu phải ở tương lai");
   }
   if (endMs <= startMs) {
