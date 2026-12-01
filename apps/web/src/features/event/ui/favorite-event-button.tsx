@@ -31,7 +31,9 @@ export function FavoriteEventButton({ eventId }: { eventId: string }) {
         aria-hidden="true"
         className={cn("size-4 shrink-0", isSaved && "fill-current")}
       />
-      <span>{isSaved ? "Đã lưu" : "Lưu sự kiện"}</span>
+      <span className="leading-none translate-y-px">
+        {isSaved ? "Đã lưu" : "Lưu sự kiện"}
+      </span>
     </button>
   );
 }
