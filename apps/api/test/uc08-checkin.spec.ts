@@ -12,13 +12,21 @@ type Fixture = {
 };
 
 function loadFixture(): Fixture {
-  return JSON.parse(readFileSync(resolve(__dirname, "uc08-fixture.json"), "utf8")) as Fixture;
+  return JSON.parse(
+    readFileSync(resolve(__dirname, "uc08-fixture.json"), "utf8"),
+  ) as Fixture;
 }
 
-async function issueQr(request: import("@playwright/test").APIRequestContext, ticketId: string) {
-  const response = await request.get(`${baseURL}/api/v1/tickets/${ticketId}/qr`, {
-    headers: { Authorization: `Bearer ${buyerToken}` },
-  });
+async function issueQr(
+  request: import("@playwright/test").APIRequestContext,
+  ticketId: string,
+) {
+  const response = await request.get(
+    `${baseURL}/api/v1/tickets/${ticketId}/qr`,
+    {
+      headers: { Authorization: `Bearer ${buyerToken}` },
+    },
+  );
   expect(response.status(), await response.text()).toBe(200);
   const body = await response.json();
   expect(typeof body.qrToken).toBe("string");
@@ -29,7 +37,7 @@ async function scan(
   request: APIRequestContext,
   qrToken: string,
   gateId: string,
-  token: string = staffToken
+  token: string = staffToken,
 ) {
   return request.post(`${baseURL}/api/v1/gate/scan`, {
     headers: {
@@ -41,7 +49,9 @@ async function scan(
 
 test.beforeAll(() => {
   if (!buyerToken || !staffToken) {
-    throw new Error("Set UC08_BUYER_TOKEN and UC08_STAFF_TOKEN (JWTs) before running UC08 tests");
+    throw new Error(
+      "Set UC08_BUYER_TOKEN and UC08_STAFF_TOKEN (JWTs) before running UC08 tests",
+    );
   }
 });
 
@@ -68,50 +78,47 @@ test("TC02 used QR is rejected", async ({ request }) => {
   expect(await again.text()).toContain("TICKET_ALREADY_USED");
 });
 
-
 for (const gatesCount of [2, 3]) {
-  test(
-    `TC${gatesCount === 2 ? "09" : "10"} ${gatesCount} gates race for one ticket`,
-    async ({ request }) => {
-      const f = loadFixture();
+  test(`TC${gatesCount === 2 ? "09" : "10"} ${gatesCount} gates race for one ticket`, async ({
+    request,
+  }) => {
+    const f = loadFixture();
 
-      const gateTokens = [
-        staffToken,
-        process.env.UC08_GATE_B_TOKEN,
-        process.env.UC08_GATE_C_TOKEN,
-      ].slice(0, gatesCount);
+    const gateTokens = [
+      staffToken,
+      process.env.UC08_GATE_B_TOKEN,
+      process.env.UC08_GATE_C_TOKEN,
+    ].slice(0, gatesCount);
 
-      expect(
-        gateTokens.every((token) => Boolean(token)),
-        "Missing Gate Staff JWT for concurrency test"
-      ).toBe(true);
+    expect(
+      gateTokens.every((token) => Boolean(token)),
+      "Missing Gate Staff JWT for concurrency test",
+    ).toBe(true);
 
-      const ticketId = f.tickets[`race${gatesCount}`]!;
-      const qr = await issueQr(request, ticketId);
+    const ticketId = f.tickets[`race${gatesCount}`]!;
+    const qr = await issueQr(request, ticketId);
 
-      const responses = await Promise.all(
-        f.gateIds.slice(0, gatesCount).map((gateId, index) =>
-          scan(request, qr, gateId, gateTokens[index]!)
-        )
-      );
+    const responses = await Promise.all(
+      f.gateIds
+        .slice(0, gatesCount)
+        .map((gateId, index) => scan(request, qr, gateId, gateTokens[index]!)),
+    );
 
-      const statuses = responses.map((response) => response.status());
+    const statuses = responses.map((response) => response.status());
 
-      expect(statuses.filter((code) => code === 200)).toHaveLength(1);
+    expect(statuses.filter((code) => code === 200)).toHaveLength(1);
 
-      expect(statuses.filter((code) => code === 409)).toHaveLength(
-        gatesCount - 1
-      );
+    expect(statuses.filter((code) => code === 409)).toHaveLength(
+      gatesCount - 1,
+    );
 
-      const winner = responses[statuses.indexOf(200)]!;
-      const data = await winner.json();
+    const winner = responses[statuses.indexOf(200)]!;
+    const data = await winner.json();
 
-      expect(data.ticketId).toBe(ticketId);
-      expect(f.gateIds.slice(0, gatesCount)).toContain(data.gateId);
-    }
-  );
+    expect(data.ticketId).toBe(ticketId);
+    expect(f.gateIds.slice(0, gatesCount)).toContain(data.gateId);
+  });
 }
-
 
 test("TC05 forged QR signature rejected", async ({ request }) => {
   const f = loadFixture();

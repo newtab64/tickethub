@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { eq, and } from "drizzle-orm";
-import { db, sqlClient } from "../src/database/db";
+import { db } from "../src/database/db";
 import { auditLog, tickets } from "../src/database/schema";
 import { Ed25519QrTokenService } from "../src/contexts/ticketing/infrastructure/ed25519-qr-token.service";
 import { events, eventStaff } from "../src/database/schema";
@@ -10,7 +10,8 @@ import { events, eventStaff } from "../src/database/schema";
 const API = process.env.UC08_API_URL ?? "http://127.0.0.1:4000";
 const buyerToken = process.env.UC08_BUYER_TOKEN ?? "";
 const staffToken = process.env.UC08_STAFF_TOKEN ?? "";
-const load = (p: string) => JSON.parse(readFileSync(resolve(__dirname, p), "utf8"));
+const load = (p: string) =>
+  JSON.parse(readFileSync(resolve(__dirname, p), "utf8"));
 type Fixture = {
   eventId: string;
   staffId: string;
@@ -33,14 +34,12 @@ const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
 
 test.beforeAll(() => {
   if (!buyerToken || !staffToken) {
-    throw new Error(
-      "Set UC08_BUYER_TOKEN and UC08_STAFF_TOKEN"
-    );
+    throw new Error("Set UC08_BUYER_TOKEN and UC08_STAFF_TOKEN");
   }
 
   if (!process.env.DATABASE_URL?.includes("/tickethub_uc08_test")) {
     throw new Error(
-      "Set DATABASE_URL to tickethub_uc08_test for audit assertions"
+      "Set DATABASE_URL to tickethub_uc08_test for audit assertions",
     );
   }
 
@@ -49,8 +48,9 @@ test.beforeAll(() => {
   prepared = load(".uc08-final-data.json") as PreparedData;
 });
 
-
-test("TC04 - valid Ed25519 signature but mismatched event must be rejected", async ({ request }) => {
+test("TC04 - valid Ed25519 signature but mismatched event must be rejected", async ({
+  request,
+}) => {
   const ticketId = fixture.tickets.wrong_event;
 
   const [ticket] = await db
@@ -70,8 +70,9 @@ test("TC04 - valid Ed25519 signature but mismatched event must be rejected", asy
     .where(eq(events.id, mismatchEventId))
     .limit(1);
 
-  expect(otherEvent?.status, "Mismatch event must be PUBLISHED")
-    .toBe("PUBLISHED");
+  expect(otherEvent?.status, "Mismatch event must be PUBLISHED").toBe(
+    "PUBLISHED",
+  );
 
   expect(mismatchEventId).not.toBe(ticket!.eventId);
 
@@ -81,13 +82,12 @@ test("TC04 - valid Ed25519 signature but mismatched event must be rejected", asy
     .where(
       and(
         eq(eventStaff.eventId, mismatchEventId),
-        eq(eventStaff.userId, fixture.staffId)
-      )
+        eq(eventStaff.userId, fixture.staffId),
+      ),
     )
     .limit(1);
 
-  expect(assignment, "Staff must be assigned to mismatch event")
-    .toBeDefined();
+  expect(assignment, "Staff must be assigned to mismatch event").toBeDefined();
 
   const qr = new Ed25519QrTokenService().sign({
     sub: ticket!.id,
@@ -123,8 +123,9 @@ test("TC04 - valid Ed25519 signature but mismatched event must be rejected", asy
   expect(after?.status).toBe("SOLD");
 });
 
-
-test("TC16 - manual check-in succeeds and writes audit log", async ({ request }) => {
+test("TC16 - manual check-in succeeds and writes audit log", async ({
+  request,
+}) => {
   const response = await request.post(`${API}/api/v1/gate/lookup`, {
     headers: auth(staffToken),
     data: {
@@ -140,17 +141,25 @@ test("TC16 - manual check-in succeeds and writes audit log", async ({ request })
   const data = JSON.parse(body);
   expect(data.status).toBe("CHECKED_IN");
   expect(data.method).toBe("MANUAL_LOOKUP");
-  const auditRows = await db.select().from(auditLog).where(and(
-    eq(auditLog.targetId, fixture.tickets.manual),
-    eq(auditLog.action, "MANUAL_TICKET_CHECK_IN"),
-  ));
+  const auditRows = await db
+    .select()
+    .from(auditLog)
+    .where(
+      and(
+        eq(auditLog.targetId, fixture.tickets.manual),
+        eq(auditLog.action, "MANUAL_TICKET_CHECK_IN"),
+      ),
+    );
   expect(auditRows.length).toBeGreaterThan(0);
 });
 
 test("TC17 - unassigned GATE_STAFF denied", async ({ request }) => {
-  const qr = await request.get(`${API}/api/v1/tickets/${fixture.tickets.ineligible}/qr`, {
-    headers: auth(buyerToken),
-  });
+  const qr = await request.get(
+    `${API}/api/v1/tickets/${fixture.tickets.ineligible}/qr`,
+    {
+      headers: auth(buyerToken),
+    },
+  );
   expect(qr.status(), await qr.text()).toBe(200);
   const { qrToken } = await qr.json();
   const response = await request.post(`${API}/api/v1/gate/scan`, {

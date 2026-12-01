@@ -2,7 +2,12 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: "../api/test",
-  testMatch: ["uc08-checkin.spec.ts", "uc08-extra.spec.ts", "uc08-final.spec.ts", "uc08-final-extra.spec.ts"],
+  testMatch: [
+    "uc08-checkin.spec.ts",
+    "uc08-extra.spec.ts",
+    "uc08-final.spec.ts",
+    "uc08-final-extra.spec.ts",
+  ],
   fullyParallel: false,
   workers: 1,
   retries: 0,
