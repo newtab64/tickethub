@@ -51,6 +51,13 @@ const STANDARD_FILES = [
     "report-filter-dialog",
     "staff-dialogs",
   ].map((name) => `features/organizer/ui/${name}.tsx`),
+  ...[
+    "gate-scanner-page",
+    "gate-camera-panel",
+    "gate-lookup-panel",
+    "gate-history-list",
+  ].map((name) => `features/gate/ui/${name}.tsx`),
+  "app/(gate)/layout.tsx",
 ];
 const LOGO = "shared/ui/logo.tsx";
 
