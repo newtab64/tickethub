@@ -23,6 +23,7 @@ import type { GenerateSeatsDto, UpdateEventDto } from "../domain/event.models";
 import { OrganizerEventService } from "../application/organizer-event.service";
 import { PublicEventService } from "../application/public-event.service";
 import { EventReadModel } from "../application/event-read-model";
+import { EventDiscoveryService } from "../application/event-discovery.service";
 import { mapEventErrors } from "./event-http";
 import { JwtAuthGuard } from "../../identity/interface/guards/jwt-auth.guard";
 import { RolesGuard } from "../../identity/interface/guards/roles.guard";
@@ -179,9 +180,23 @@ export class PublicEventsController {
     @Inject(EventReadModel)
     private readonly readModel: EventReadModel,
 
+    @Inject(EventDiscoveryService)
+    private readonly discovery: EventDiscoveryService,
+
     @Inject(SeatStreamService)
     private readonly seatStreamService: SeatStreamService,
   ) {}
+
+  // GET /api/v1/events/discovery
+  // Tra ve danh sach Spotlight, Noi bat trang dau va danh sach su kien kem hotScore
+  @Get("discovery")
+  async getDiscovery() {
+    const data = await mapEventErrors(() => this.discovery.getDiscovery());
+    return {
+      success: true,
+      data,
+    };
+  }
 
   // GET /api/v1/events/:id/seats/stream
   // Luong Server-Sent Events cap nhat trang thai ghe thoi gian thuc
