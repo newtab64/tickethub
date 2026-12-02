@@ -54,17 +54,17 @@ export function AdminTransactionsView() {
   const data = transactions.data;
 
   return (
-    <div className="space-y-4">
-      <h2 className="text-lg font-semibold">Giao dịch thanh toán</h2>
+    <section className="space-y-4 rounded-2xl border border-border bg-background p-4 sm:p-6">
+      <h2 className="text-[17px] font-semibold">Giao dịch thanh toán</h2>
       <form
-        className="flex flex-wrap items-end gap-3"
+        className="flex flex-wrap items-end gap-4 rounded-2xl bg-muted p-4"
         onSubmit={(event) => {
           event.preventDefault();
           setFilters((prev) => ({ ...prev, q: input.trim() }));
           setPage(1);
         }}
       >
-        <label className="grid min-w-0 flex-1 gap-1.5 text-sm sm:max-w-sm">
+        <label className="grid w-full min-w-0 gap-2 text-[13px] font-semibold sm:max-w-sm sm:flex-1">
           Mã đơn hoặc mã VNPay
           <Input
             value={input}
@@ -72,7 +72,7 @@ export function AdminTransactionsView() {
             maxLength={100}
           />
         </label>
-        <div className="grid gap-1.5 text-sm">
+        <div className="grid w-full min-w-0 gap-2 text-[13px] font-semibold sm:w-auto">
           <label htmlFor="admin-tx-status">Trạng thái thanh toán</label>
           <CustomSelect
             id="admin-tx-status"
@@ -83,14 +83,14 @@ export function AdminTransactionsView() {
               setPage(1);
             }}
             options={statusOptions}
-            className="w-48"
+            className="w-full sm:w-48"
           />
         </div>
-        <Button variant="outline">Áp dụng</Button>
+        <Button>Áp dụng</Button>
         {(filters.q || filters.status) && (
           <Button
             type="button"
-            variant="ghost"
+            variant="link"
             onClick={() => {
               setInput("");
               setFilters({ q: "", status: "" });
@@ -120,10 +120,10 @@ export function AdminTransactionsView() {
       )}
       {data && (
         <>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground">
             Tự làm mới mỗi 15 giây khi đang mở tab.
           </p>
-          <div className="rounded-md border bg-background">
+          <div className="overflow-hidden rounded-2xl border border-border bg-background">
             <Table aria-label="Giao dịch thanh toán">
               <TableHeader>
                 <TableRow>
@@ -206,6 +206,6 @@ export function AdminTransactionsView() {
           />
         </>
       )}
-    </div>
+    </section>
   );
 }

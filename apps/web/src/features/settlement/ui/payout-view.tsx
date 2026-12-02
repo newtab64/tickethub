@@ -103,7 +103,7 @@ export function PayoutView() {
 
   return (
     <div className="space-y-6">
-      <section className="space-y-4 rounded-3xl bg-background p-6 shadow-sheet">
+      <section className="space-y-4 rounded-2xl border border-border bg-background p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-[17px] font-semibold tracking-tight">
             Lệnh chi trả ban tổ chức
@@ -249,7 +249,7 @@ export function PayoutView() {
       </section>
 
       {payouts.isPending && (
-        <div className="rounded-3xl bg-background p-6 shadow-sheet">
+        <div className="rounded-2xl border border-border bg-background p-4 sm:p-6">
           <p role="status" className="text-[15px] text-muted-foreground">
             Đang tải lệnh chi trả...
           </p>
@@ -258,7 +258,7 @@ export function PayoutView() {
       {payouts.isError && (
         <div
           role="alert"
-          className="rounded-3xl bg-background p-6 shadow-sheet"
+          className="rounded-2xl border border-border bg-background p-4 sm:p-6"
         >
           <p className="text-[15px] font-semibold text-destructive">
             {payouts.error.message}
@@ -268,7 +268,7 @@ export function PayoutView() {
       {payouts.data && (
         <>
           {payouts.data.items.length === 0 && (
-            <div className="rounded-3xl bg-background p-6 shadow-sheet">
+            <div className="rounded-2xl border border-border bg-background p-4 sm:p-6">
               <p className="text-[15px] text-muted-foreground">
                 Không có lệnh chi trả phù hợp.
               </p>
@@ -278,7 +278,7 @@ export function PayoutView() {
             {payouts.data.items.map((row) => (
               <li
                 key={row.id}
-                className="space-y-4 rounded-3xl bg-background p-6 shadow-sheet"
+                className="space-y-4 rounded-2xl border border-border bg-background p-4 sm:p-6"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="space-y-1">

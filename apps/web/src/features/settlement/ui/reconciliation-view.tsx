@@ -52,7 +52,7 @@ export function ReconciliationView() {
 
   return (
     <div className="space-y-6">
-      <section className="space-y-4 rounded-3xl bg-background p-6 shadow-sheet">
+      <section className="space-y-4 rounded-2xl border border-border bg-background p-4 sm:p-6">
         <h2 className="text-[17px] font-semibold tracking-tight">
           Đối soát giao dịch VNPay
         </h2>
@@ -130,7 +130,7 @@ export function ReconciliationView() {
       </section>
 
       {report.isPending && (
-        <div className="rounded-3xl bg-background p-6 shadow-sheet">
+        <div className="rounded-2xl border border-border bg-background p-4 sm:p-6">
           <p role="status" className="text-[15px] text-muted-foreground">
             Đang tải đối soát...
           </p>
@@ -139,7 +139,7 @@ export function ReconciliationView() {
       {report.isError && (
         <div
           role="alert"
-          className="rounded-3xl bg-background p-6 shadow-sheet"
+          className="rounded-2xl border border-border bg-background p-4 sm:p-6"
         >
           <p className="text-[15px] font-semibold text-destructive">
             {report.error.message}
@@ -162,7 +162,7 @@ export function ReconciliationView() {
             ].map(([label, value]) => (
               <div
                 key={label}
-                className="rounded-3xl bg-background p-4 shadow-sheet"
+                className="rounded-2xl border border-border bg-background p-4"
               >
                 <dt className="text-[13px] text-muted-foreground">{label}</dt>
                 <dd className="mt-1 break-words text-[17px] font-semibold tabular-nums text-foreground">
@@ -171,7 +171,7 @@ export function ReconciliationView() {
               </div>
             ))}
           </dl>
-          <div className="overflow-hidden rounded-3xl bg-background p-4 shadow-sheet sm:p-6">
+          <div className="overflow-hidden rounded-2xl border border-border bg-background p-4 sm:p-6">
             <Table aria-label="Giao dịch đối soát">
               <TableHeader>
                 <TableRow>

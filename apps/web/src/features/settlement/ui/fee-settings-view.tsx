@@ -95,7 +95,7 @@ export function FeeSettingsView() {
 
   if (overview.isPending) {
     return (
-      <div className="rounded-3xl bg-background p-6 shadow-sheet">
+      <div className="rounded-2xl border border-border bg-background p-4 sm:p-6">
         <p role="status" className="text-[15px] text-muted-foreground">
           Đang tải cấu hình mức phí...
         </p>
@@ -107,7 +107,7 @@ export function FeeSettingsView() {
     return (
       <div
         role="alert"
-        className="space-y-4 rounded-3xl bg-background p-6 shadow-sheet"
+        className="space-y-4 rounded-2xl border border-border bg-background p-4 sm:p-6"
       >
         <p className="text-[15px] text-destructive">{overview.error.message}</p>
         <Button variant="secondary" onClick={() => void overview.refetch()}>
@@ -141,7 +141,7 @@ export function FeeSettingsView() {
       {/* 1. Muc phi mac dinh toan san */}
       <section
         aria-labelledby="default-fee-title"
-        className="space-y-4 rounded-3xl bg-background p-6 shadow-sheet"
+        className="space-y-4 rounded-2xl border border-border bg-background p-4 sm:p-6"
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl space-y-1">
@@ -194,7 +194,7 @@ export function FeeSettingsView() {
       {/* 2. Uu dai theo ban to chuc */}
       <section
         aria-labelledby="org-fee-title"
-        className="space-y-4 rounded-3xl bg-background p-6 shadow-sheet"
+        className="space-y-4 rounded-2xl border border-border bg-background p-4 sm:p-6"
       >
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
@@ -284,7 +284,7 @@ export function FeeSettingsView() {
       {/* 3. Muc phi tung su kien */}
       <section
         aria-labelledby="event-fee-title"
-        className="space-y-4 rounded-3xl bg-background p-6 shadow-sheet"
+        className="space-y-4 rounded-2xl border border-border bg-background p-4 sm:p-6"
       >
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">

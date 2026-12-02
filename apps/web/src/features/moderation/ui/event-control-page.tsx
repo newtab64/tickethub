@@ -48,19 +48,15 @@ const auditLabels: Record<string, string> = {
 export function EventControlPage({ eventId }: { eventId: string }) {
   const validId = EventControlQuerySchema.safeParse({ eventId }).success;
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
+    <section className="mx-auto w-full max-w-[1200px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
       <header className="space-y-3">
-        <Button
-          asChild
-          variant="outline"
-          className="min-h-10 rounded-full px-4"
-        >
+        <Button asChild variant="link" className="px-0">
           <Link href="/admin/events/control">
             <ArrowLeft aria-hidden="true" />
             Quay lại danh sách sự kiện
           </Link>
         </Button>
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+        <h1 className="text-[28px] font-semibold tracking-tight">
           Điều khiển khẩn cấp
         </h1>
       </header>
@@ -137,25 +133,25 @@ function EventControl({ eventId }: { eventId: string }) {
 
   return (
     <>
-      <article className="grid overflow-hidden rounded-xl border bg-background md:grid-cols-[8rem_minmax(0,1fr)]">
-        <div className="relative aspect-video overflow-hidden bg-muted md:m-3 md:self-center md:rounded-md">
+      <article className="grid overflow-hidden rounded-2xl border border-border bg-background md:grid-cols-[12rem_minmax(0,1fr)]">
+        <div className="relative aspect-video overflow-hidden bg-muted md:m-4 md:self-center md:rounded-xl">
           <AdminEventPoster
             event={item}
             sizes="(min-width: 768px) 128px, 95vw"
             labeled
           />
         </div>
-        <div className="grid min-w-0 gap-2 p-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-x-4">
+        <div className="grid min-w-0 gap-4 p-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
           <div className="min-w-0 space-y-2">
-            <h2 className="break-words text-base font-bold leading-snug sm:text-lg">
+            <h2 className="break-words text-[17px] font-semibold leading-snug">
               {item.title}
             </h2>
             <div>
-              <p className="break-all tabular-nums text-xs text-muted-foreground">
+              <p className="break-all tabular-nums text-[13px] text-muted-foreground">
                 {eventId}
               </p>
             </div>
-            <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <p className="flex flex-wrap items-center gap-2 text-[15px] text-muted-foreground">
               <EventControlStatus status={item.status} />
               <CalendarDays aria-hidden="true" className="size-4 shrink-0" />
               <span>
@@ -165,14 +161,14 @@ function EventControl({ eventId }: { eventId: string }) {
             </p>
           </div>
           {item.rejectionReason && (
-            <p className="whitespace-pre-wrap break-words text-sm md:col-span-2">
+            <p className="whitespace-pre-wrap break-words text-[15px] md:col-span-2">
               {item.rejectionReason}
             </p>
           )}
           {(item.status === "PUBLISHED" ||
             (item.status === "SUSPENDED" && !ended)) && (
             <Button
-              className="min-h-9 rounded-full px-4"
+              className="w-full sm:w-auto"
               variant={kind === "suspend" ? "destructive" : "default"}
               disabled={mutation.isPending || event.isFetching}
               onClick={() => {
@@ -190,7 +186,7 @@ function EventControl({ eventId }: { eventId: string }) {
             </Button>
           )}
           {item.status === "SUSPENDED" && ended && (
-            <p className="text-sm md:col-span-2">Sự kiện đã kết thúc.</p>
+            <p className="text-[15px] md:col-span-2">Sự kiện đã kết thúc.</p>
           )}
           {mutation.isError && !confirmation && (
             <p role="alert" className="text-destructive md:col-span-2">
@@ -198,7 +194,7 @@ function EventControl({ eventId }: { eventId: string }) {
             </p>
           )}
           {result && (
-            <p role="status" className="text-sm md:col-span-2">
+            <p role="status" className="text-[15px] md:col-span-2">
               {result === "resumed"
                 ? "Đã khôi phục mở bán."
                 : `Đã đình chỉ sự kiện, hủy ${result.cancelledPendingOrdersCount} đơn chờ và giải phóng ${result.totalReleasedHoldsCount} chỗ giữ (${result.releasedHeldSeatsCount} ghế, ${result.releasedHeldStandingCount} vé đứng).`}
@@ -304,7 +300,7 @@ function EventConfirmation({
           ) : (
             <label className="grid gap-2">
               Nhập lại mã sự kiện để xác nhận
-              <code className="break-all text-xs">{item.id}</code>
+              <code className="break-all text-[13px]">{item.id}</code>
               <Input
                 autoFocus
                 value={typedId}
@@ -363,8 +359,11 @@ function EventAudit({ eventId }: { eventId: string }) {
     retry: false,
   });
   return (
-    <section aria-labelledby="event-audit" className="space-y-3">
-      <h2 id="event-audit" className="text-lg font-semibold">
+    <section
+      aria-labelledby="event-audit"
+      className="space-y-4 rounded-2xl border border-border bg-background p-4 sm:p-6"
+    >
+      <h2 id="event-audit" className="text-[17px] font-semibold">
         Nhật ký kiểm toán
       </h2>
       {audit.isPending && <p role="status">Đang tải nhật ký...</p>}
@@ -378,13 +377,12 @@ function EventAudit({ eventId }: { eventId: string }) {
           {audit.data.items.length === 0 && (
             <p>Chưa có bản ghi trên trang này.</p>
           )}
-          <ol className="space-y-2">
+          <ol className="divide-y divide-border">
             {audit.data.items.map((entry) => (
-              <li
-                key={entry.id}
-                className="space-y-1 rounded-md border bg-background p-3 text-sm"
-              >
-                <strong>{auditLabels[entry.action] ?? entry.action}</strong>
+              <li key={entry.id} className="space-y-1 py-4 text-[15px]">
+                <strong className="font-semibold">
+                  {auditLabels[entry.action] ?? entry.action}
+                </strong>
                 <p className="break-all text-muted-foreground">
                   <time dateTime={entry.createdAt}>
                     {formatDateTimeVi(entry.createdAt)}
