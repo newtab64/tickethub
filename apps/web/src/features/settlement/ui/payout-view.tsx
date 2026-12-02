@@ -10,6 +10,7 @@ import {
 } from "@tickethub/shared";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
+import { CustomSelect } from "@/shared/ui/custom-select";
 import { Input } from "@/shared/ui/input";
 import {
   Dialog,
@@ -39,6 +40,10 @@ const statusLabels: Record<PayoutStatus, string> = {
   HOLD: "Đang tạm giữ",
   PAID_OUT: "Đã chi trả",
 };
+const statusOptions = [
+  { value: "", label: "Tất cả" },
+  ...Object.entries(statusLabels).map(([value, label]) => ({ value, label })),
+];
 const statusVariants: Record<PayoutStatus, "warning" | "success"> = {
   PENDING: "warning",
   HOLD: "warning",
@@ -103,7 +108,7 @@ export function PayoutView() {
 
   return (
     <div className="space-y-6">
-      <section className="space-y-4 rounded-3xl bg-background p-6 shadow-sheet">
+      <section className="space-y-4 rounded-2xl border border-border bg-background p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-[17px] font-semibold tracking-tight">
             Lệnh chi trả ban tổ chức
@@ -130,24 +135,19 @@ export function PayoutView() {
             setPage(1);
           }}
         >
-          <label className="grid gap-1.5 text-[13px] font-semibold">
-            Trạng thái chi trả
-            <select
+          <div className="grid w-full min-w-0 gap-2 text-[13px] font-semibold sm:w-48">
+            <label htmlFor="admin-payout-status">Trạng thái chi trả</label>
+            <CustomSelect
+              id="admin-payout-status"
               value={status}
-              className="h-12 rounded-full border border-transparent bg-field px-5 text-[15px] font-normal text-foreground outline-none focus-visible:border-primary"
-              onChange={(event) => {
-                setStatus(event.target.value);
+              onChange={(next) => {
+                setStatus(next);
                 setPage(1);
               }}
-            >
-              <option value="">Tất cả</option>
-              {(Object.keys(statusLabels) as PayoutStatus[]).map((value) => (
-                <option key={value} value={value}>
-                  {statusLabels[value]}
-                </option>
-              ))}
-            </select>
-          </label>
+              options={statusOptions}
+              className="w-full"
+            />
+          </div>
           <label className="grid min-w-56 flex-1 gap-1.5 text-[13px] font-semibold">
             Mã sự kiện (UUID)
             <Input
@@ -249,7 +249,7 @@ export function PayoutView() {
       </section>
 
       {payouts.isPending && (
-        <div className="rounded-3xl bg-background p-6 shadow-sheet">
+        <div className="rounded-2xl border border-border bg-background p-4 sm:p-6">
           <p role="status" className="text-[15px] text-muted-foreground">
             Đang tải lệnh chi trả...
           </p>
@@ -258,7 +258,7 @@ export function PayoutView() {
       {payouts.isError && (
         <div
           role="alert"
-          className="rounded-3xl bg-background p-6 shadow-sheet"
+          className="rounded-2xl border border-border bg-background p-4 sm:p-6"
         >
           <p className="text-[15px] font-semibold text-destructive">
             {payouts.error.message}
@@ -268,7 +268,7 @@ export function PayoutView() {
       {payouts.data && (
         <>
           {payouts.data.items.length === 0 && (
-            <div className="rounded-3xl bg-background p-6 shadow-sheet">
+            <div className="rounded-2xl border border-border bg-background p-4 sm:p-6">
               <p className="text-[15px] text-muted-foreground">
                 Không có lệnh chi trả phù hợp.
               </p>
@@ -278,7 +278,7 @@ export function PayoutView() {
             {payouts.data.items.map((row) => (
               <li
                 key={row.id}
-                className="space-y-4 rounded-3xl bg-background p-6 shadow-sheet"
+                className="space-y-4 rounded-2xl border border-border bg-background p-4 sm:p-6"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="space-y-1">

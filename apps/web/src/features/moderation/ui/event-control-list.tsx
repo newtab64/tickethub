@@ -4,15 +4,22 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, House, Search } from "lucide-react";
+import { ArrowRight, Search } from "lucide-react";
 import { EventControlQuerySchema } from "@tickethub/shared";
 import { Button } from "@/shared/ui/button";
+import { CustomSelect } from "@/shared/ui/custom-select";
 import { Input } from "@/shared/ui/input";
 import { PageNavigation } from "@/shared/ui/page-navigation";
 import { formatDateTimeVi } from "@/shared/lib/format-vi";
 import { AdminEventPoster } from "./admin-event-poster";
 import { EventControlStatus } from "./event-control-status";
 import { getEventControls } from "../api/event-control-api";
+
+const statusOptions = [
+  { value: "", label: "Tất cả trạng thái" },
+  { value: "PUBLISHED", label: "Đã công bố" },
+  { value: "SUSPENDED", label: "Đang đình chỉ" },
+];
 
 export function EventControlList() {
   const [status, setStatus] = useState("");
@@ -31,40 +38,26 @@ export function EventControlList() {
   });
 
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-4 p-4 sm:p-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-          Điều khiển sự kiện
-        </h1>
-        <Button
-          asChild
-          variant="outline"
-          className="min-h-10 rounded-full px-4"
-        >
-          <Link href="/">
-            <House aria-hidden="true" />
-            Trang chủ
-          </Link>
-        </Button>
-      </header>
-      <div className="flex flex-wrap items-end gap-3 rounded-xl border bg-background p-3">
-        <label className="grid gap-1.5 text-sm">
-          Trạng thái
-          <select
-            className="h-10 cursor-pointer rounded-lg border bg-background px-3 focus-visible:outline-2 focus-visible:outline-ring"
+    <section className="mx-auto w-full max-w-[1200px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      <h1 className="text-[28px] font-semibold tracking-tight">
+        Điều khiển sự kiện
+      </h1>
+      <div className="flex flex-wrap items-end gap-4 rounded-2xl border border-border bg-background p-4">
+        <div className="grid w-full min-w-0 gap-2 text-[13px] font-semibold sm:w-48">
+          <label htmlFor="admin-event-status">Trạng thái</label>
+          <CustomSelect
+            id="admin-event-status"
             value={status}
-            onChange={(event) => {
-              setStatus(event.target.value);
+            onChange={(next) => {
+              setStatus(next);
               setPage(1);
             }}
-          >
-            <option value="">Tất cả trạng thái</option>
-            <option value="PUBLISHED">Đã công bố</option>
-            <option value="SUSPENDED">Đang đình chỉ</option>
-          </select>
-        </label>
+            options={statusOptions}
+            className="w-full"
+          />
+        </div>
         <form
-          className="flex flex-wrap items-end gap-2"
+          className="flex w-full min-w-0 flex-wrap items-end gap-2 sm:w-auto sm:flex-1"
           onSubmit={(event) => {
             event.preventDefault();
             const result = EventControlQuerySchema.safeParse({
@@ -77,10 +70,9 @@ export function EventControlList() {
             router.push(`/admin/events/${result.data.eventId}/control`);
           }}
         >
-          <label className="grid gap-1.5 text-sm">
+          <label className="grid w-full min-w-0 gap-2 text-[13px] font-semibold sm:w-auto sm:flex-1">
             Mã sự kiện (UUID)
             <Input
-              className="h-10 sm:w-80"
               placeholder="Dán mã sự kiện"
               value={eventId}
               required
@@ -91,14 +83,14 @@ export function EventControlList() {
               }}
             />
           </label>
-          <Button className="min-h-10 rounded-full px-4">
+          <Button className="w-full sm:w-auto">
             <Search aria-hidden="true" />
             Mở sự kiện
           </Button>
         </form>
       </div>
       {invalidId && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-[15px] text-destructive">
           Mã sự kiện không hợp lệ.
         </p>
       )}
@@ -111,14 +103,14 @@ export function EventControlList() {
       {events.data && (
         <>
           {events.data.items.length > 0 ? (
-            <div className="overflow-hidden rounded-xl border bg-background">
-              <table className="w-full text-xs">
+            <div className="overflow-hidden rounded-2xl border border-border bg-background">
+              <table className="w-full table-fixed text-[13px]">
                 <thead className="bg-muted text-muted-foreground">
-                  <tr className="text-left [&>th]:h-8 [&>th]:px-3 [&>th]:font-semibold">
+                  <tr className="text-left [&>th]:h-11 [&>th]:px-4 [&>th]:font-semibold">
                     <th>Sự kiện</th>
                     <th className="hidden w-44 sm:table-cell">Kết thúc</th>
-                    <th className="w-36">Trạng thái</th>
-                    <th className="w-28 text-right">
+                    <th className="w-28 sm:w-36">Trạng thái</th>
+                    <th className="hidden w-24 text-right sm:table-cell">
                       <span className="sr-only">Thao tác</span>
                     </th>
                   </tr>
@@ -127,19 +119,19 @@ export function EventControlList() {
                   {events.data.items.map((event) => (
                     <tr
                       key={event.id}
-                      className="border-b border-border/60 bg-background last:border-b-0 hover:bg-secondary/50 [&>td]:px-3 [&>td]:py-1.5"
+                      className="border-b border-border bg-background transition-colors last:border-b-0 hover:bg-muted [&>td]:px-4 [&>td]:py-2 motion-reduce:transition-none"
                     >
                       <td className="max-w-0">
                         <Link
                           href={`/admin/events/${event.id}/control`}
                           prefetch={false}
-                          className="group flex items-center gap-3 rounded-md py-1 focus-visible:outline-2 focus-visible:outline-ring"
+                          className="group flex min-h-11 items-center gap-2 rounded-md py-1 focus-visible:outline-2 focus-visible:outline-ring"
                         >
-                          <span className="relative aspect-video w-12 shrink-0 overflow-hidden rounded-md bg-muted sm:w-16">
+                          <span className="relative hidden aspect-video w-16 shrink-0 overflow-hidden rounded-lg bg-muted sm:block">
                             <AdminEventPoster event={event} sizes="64px" />
                           </span>
                           <span className="min-w-0">
-                            <span className="block truncate font-semibold text-foreground">
+                            <span className="block break-words font-semibold text-foreground group-hover:text-primary">
                               {event.title}
                             </span>
                             <span className="block truncate text-muted-foreground sm:hidden">
@@ -151,14 +143,14 @@ export function EventControlList() {
                       <td className="hidden tabular-nums text-muted-foreground sm:table-cell">
                         {formatDateTimeVi(event.endTime)}
                       </td>
-                      <td className="whitespace-nowrap">
+                      <td>
                         <EventControlStatus status={event.status} />
                       </td>
-                      <td className="text-right">
+                      <td className="hidden text-right sm:table-cell">
                         <Link
                           href={`/admin/events/${event.id}/control`}
                           prefetch={false}
-                          className="inline-flex items-center gap-1 font-semibold text-primary focus-visible:outline-2 focus-visible:outline-ring"
+                          className="inline-flex min-h-11 items-center gap-1 font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                         >
                           Mở
                           <ArrowRight aria-hidden="true" className="size-3.5" />
@@ -170,7 +162,7 @@ export function EventControlList() {
               </table>
             </div>
           ) : (
-            <p className="rounded-xl border border-dashed bg-background p-8 text-center text-muted-foreground">
+            <p className="rounded-2xl border border-border bg-background p-8 text-center text-muted-foreground">
               Không có sự kiện phù hợp.
             </p>
           )}

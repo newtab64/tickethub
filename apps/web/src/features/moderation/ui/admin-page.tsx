@@ -12,7 +12,8 @@ import Link from "next/link";
 import { AdminEventPoster } from "./admin-event-poster";
 import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Search, X } from "lucide-react";
+import { Check, ClipboardCheck, Search, X } from "lucide-react";
+import { cn } from "@/shared/lib/utils";
 import {
   getAdminOrganizers,
   getAdminPendingEvents,
@@ -50,8 +51,8 @@ function maskEmail(email?: string): string {
 }
 
 const BADGE_BASE =
-  "inline-flex items-center h-5 px-1.5 rounded border text-[11px] font-medium whitespace-nowrap";
-const BADGE_PENDING = "bg-amber-500/10 text-amber-700 border-amber-500/20";
+  "inline-flex items-center rounded-full px-3 py-1 text-[13px] font-semibold";
+const BADGE_PENDING = "bg-warning-soft text-warning";
 
 type QueueRow = {
   id: string;
@@ -69,7 +70,7 @@ export function AdminPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-4 text-xs text-muted-foreground">Đang tải...</div>
+        <div className="p-4 text-[13px] text-muted-foreground">Đang tải...</div>
       }
     >
       <Workspace />
@@ -81,28 +82,29 @@ function Workspace() {
   const view =
     useSearchParams().get("view") === "events" ? "events" : "organizers";
   return (
-    <>
+    <section className="mx-auto w-full max-w-[1200px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      <h1 className="text-[28px] font-semibold tracking-tight">Kiểm duyệt</h1>
       <nav
         aria-label="Hàng đợi kiểm duyệt"
-        className="flex flex-wrap gap-2 border-b bg-background px-4 py-3 text-sm"
+        className="flex flex-wrap gap-x-6 border-b border-checkout-border"
       >
         <Link
           href="/admin/moderation"
           aria-current={view === "organizers" ? "page" : undefined}
-          className="rounded-full border border-transparent px-4 py-2 font-medium text-muted-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring aria-[current=page]:border-primary/20 aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground"
+          className="inline-flex min-h-11 items-center border-b-2 border-transparent text-[15px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-[current=page]:border-primary aria-[current=page]:font-semibold aria-[current=page]:text-primary motion-reduce:transition-none"
         >
           Hồ sơ ban tổ chức
         </Link>
         <Link
           href="/admin/moderation?view=events"
           aria-current={view === "events" ? "page" : undefined}
-          className="rounded-full border border-transparent px-4 py-2 font-medium text-muted-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring aria-[current=page]:border-primary/20 aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground"
+          className="inline-flex min-h-11 items-center border-b-2 border-transparent text-[15px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-[current=page]:border-primary aria-[current=page]:font-semibold aria-[current=page]:text-primary motion-reduce:transition-none"
         >
           Sự kiện chờ duyệt
         </Link>
       </nav>
       <QueueView key={view} kind={view} />
-    </>
+    </section>
   );
 }
 
@@ -289,7 +291,7 @@ function QueueView({ kind }: { kind: "organizers" | "events" }) {
       : null;
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col">
+    <div className="space-y-4">
       <Toolbar
         title={isOrg ? "Hồ sơ Ban tổ chức" : "Sự kiện chờ duyệt"}
         count={`${pendingCount} chờ duyệt`}
@@ -301,19 +303,25 @@ function QueueView({ kind }: { kind: "organizers" | "events" }) {
         }
       />
       {error && (
-        <p role="alert" className="p-3 text-sm text-destructive">
+        <p role="alert" className="p-3 text-[15px] text-destructive">
           {error.message}
         </p>
       )}
-      <div className="flex flex-1 flex-col md:min-h-0 lg:flex-row">
-        {/* Danh sach */}
-        <div className="flex-1 min-w-0 overflow-auto">
-          <table className="w-full text-xs">
-            <thead className="sticky top-0 z-10 bg-muted text-muted-foreground">
-              <tr className="text-left [&>th]:h-8 [&>th]:px-3 [&>th]:font-semibold">
+      <div
+        className={cn(
+          "grid items-start gap-4",
+          selected && "lg:grid-cols-[minmax(0,1fr)_minmax(20rem,23rem)]",
+        )}
+      >
+        <div className="min-w-0 overflow-hidden rounded-2xl border border-border bg-background">
+          <table className="w-full table-fixed text-[13px]">
+            <thead className="bg-muted text-muted-foreground">
+              <tr className="text-left [&>th]:h-11 [&>th]:px-4 [&>th]:font-semibold">
                 <th>{isOrg ? "Đơn vị / Đại diện" : "Sự kiện / Ban tổ chức"}</th>
-                <th className="w-44">{isOrg ? "MST / CCCD" : "Bắt đầu"}</th>
-                <th className="w-28">Trạng thái</th>
+                <th className="hidden w-36 sm:table-cell">
+                  {isOrg ? "MST / CCCD" : "Bắt đầu"}
+                </th>
+                <th className="w-28 sm:w-36">Trạng thái</th>
               </tr>
             </thead>
             <tbody>
@@ -322,17 +330,15 @@ function QueueView({ kind }: { kind: "organizers" | "events" }) {
                 return (
                   <tr
                     key={r.id}
-                    className={`border-b border-border/60 [&>td]:px-3 [&>td]:py-1.5 ${
-                      active
-                        ? "bg-primary/5 shadow-[inset_2px_0_0_var(--primary)]"
-                        : "bg-background hover:bg-secondary/50"
+                    className={`border-b border-border last:border-b-0 [&>td]:px-4 [&>td]:py-2 ${
+                      active ? "bg-accent" : "bg-background hover:bg-muted"
                     }`}
                   >
                     <td className="max-w-0">
                       <button
                         type="button"
                         aria-pressed={active}
-                        className="flex w-full cursor-pointer items-center gap-3 rounded-md py-1 text-left focus-visible:outline-2 focus-visible:outline-ring"
+                        className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-md py-1 text-left focus-visible:outline-2 focus-visible:outline-ring"
                         onClick={() => {
                           setSelectedId(r.id);
                           setLastIndex(visible.indexOf(r));
@@ -340,7 +346,7 @@ function QueueView({ kind }: { kind: "organizers" | "events" }) {
                         }}
                       >
                         {r.event && (
-                          <span className="relative aspect-video w-14 shrink-0 overflow-hidden rounded-md bg-muted sm:w-20">
+                          <span className="relative aspect-video hidden w-14 shrink-0 overflow-hidden rounded-lg bg-muted md:block">
                             <AdminEventPoster event={r.event} sizes="80px" />
                           </span>
                         )}
@@ -354,7 +360,7 @@ function QueueView({ kind }: { kind: "organizers" | "events" }) {
                         </span>
                       </button>
                     </td>
-                    <td className="tabular-nums text-muted-foreground">
+                    <td className="hidden tabular-nums text-muted-foreground sm:table-cell">
                       {r.meta}
                     </td>
                     <td>
@@ -368,22 +374,42 @@ function QueueView({ kind }: { kind: "organizers" | "events" }) {
             </tbody>
           </table>
           {!loading && !error && visible.length === 0 && (
-            <p className="py-16 text-center text-sm text-muted-foreground">
-              {!query
-                ? "Hàng đợi trống. Không có mục nào cần xử lý."
-                : "Không có kết quả phù hợp."}
-            </p>
+            <div className="flex flex-col items-center gap-2 px-4 py-12 text-center">
+              <ClipboardCheck
+                aria-hidden="true"
+                className="size-6 text-muted-foreground"
+              />
+              <p className="text-[15px] font-semibold">
+                {query
+                  ? "Không có kết quả phù hợp"
+                  : "Không có mục nào chờ duyệt"}
+              </p>
+              {query && (
+                <Button
+                  type="button"
+                  variant="link"
+                  onClick={() => setQuery("")}
+                >
+                  Xóa tìm kiếm
+                </Button>
+              )}
+            </div>
           )}
           {loading && (
-            <p className="py-16 text-center text-sm text-muted-foreground">
+            <p
+              role="status"
+              className="px-4 py-12 text-center text-[15px] text-muted-foreground"
+            >
               Đang tải...
             </p>
           )}
         </div>
 
-        {/* Chi tiet */}
-        <aside className="shrink-0 border-t border-border bg-background lg:w-96 lg:border-t-0 lg:border-l lg:overflow-y-auto">
-          {selected ? (
+        {selected && (
+          <aside
+            aria-label="Chi tiết kiểm duyệt"
+            className="min-w-0 overflow-hidden rounded-2xl border border-border bg-background"
+          >
             <DetailPanel
               key={selected.id}
               row={selected}
@@ -400,28 +426,10 @@ function QueueView({ kind }: { kind: "organizers" | "events" }) {
                 setConfirm({ kind: "REJECT", reason });
               }}
             />
-          ) : (
-            <p className="p-6 text-sm text-muted-foreground">
-              Chọn một mục trong danh sách để xem chi tiết.
-            </p>
-          )}
-        </aside>
+          </aside>
+        )}
       </div>
 
-      <footer className="hidden md:flex h-7 shrink-0 border-t border-border bg-background px-3 items-center gap-4 text-[11px] text-muted-foreground">
-        <span>
-          <Kbd>j</Kbd> <Kbd>k</Kbd> di chuyển
-        </span>
-        <span>
-          <Kbd>a</Kbd> duyệt
-        </span>
-        <span>
-          <Kbd>r</Kbd> từ chối
-        </span>
-        <span>
-          <Kbd>/</Kbd> tìm kiếm
-        </span>
-      </footer>
       {confirm && selected && (
         <Dialog
           open
@@ -446,12 +454,12 @@ function QueueView({ kind }: { kind: "organizers" | "events" }) {
                 : "Ban tổ chức sẽ nhận được lý do từ chối bên dưới."}
             </DialogDescription>
             {confirm.kind === "REJECT" && (
-              <p className="whitespace-pre-wrap break-words rounded-md bg-muted p-3 text-sm">
+              <p className="whitespace-pre-wrap break-words rounded-md bg-muted p-3 text-[15px]">
                 {confirm.reason}
               </p>
             )}
             {mutationError && (
-              <p role="alert" className="text-sm text-destructive">
+              <p role="alert" className="text-[15px] text-destructive">
                 {mutationError}
               </p>
             )}
@@ -530,7 +538,7 @@ function DetailPanel({
     licenseUrl && /^https?:\/\//i.test(licenseUrl) ? licenseUrl : null;
 
   return (
-    <div className="flex flex-col min-h-full">
+    <div className="flex min-w-0 flex-col">
       {event && (
         <div className="relative aspect-video overflow-hidden bg-muted">
           <AdminEventPoster
@@ -544,48 +552,34 @@ function DetailPanel({
         <span className={`${BADGE_BASE} ${row.badgeClass}`}>
           {row.statusLabel}
         </span>
-        <h2 className="mt-2 text-base font-bold leading-snug">{row.title}</h2>
+        <h2 className="mt-2 break-words text-[17px] font-semibold leading-snug">
+          {row.title}
+        </h2>
         {licenseLink && (
           <a
             href={licenseLink}
             target="_blank"
             rel="noreferrer"
-            className="mt-2 inline-block text-sm underline"
+            className="mt-2 inline-flex min-h-11 items-center text-[13px] text-primary underline underline-offset-4"
           >
             Giấy phép kinh doanh
           </a>
         )}
       </div>
 
-      <dl className="p-4 grid grid-cols-[110px_1fr] gap-y-2 text-xs flex-1 content-start">
+      <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-x-2 gap-y-2 p-4 text-[13px]">
         {fields.map(([k, v]) => (
           <div key={k} className="contents">
             <dt className="text-muted-foreground">{k}</dt>
-            <dd className="font-medium break-words">{v}</dd>
+            <dd className="font-semibold break-words">{v}</dd>
           </div>
         ))}
-        {org?.businessLicenseUrl &&
-          /^https?:\/\//i.test(org.businessLicenseUrl) && (
-            <>
-              <dt className="text-muted-foreground">Giấy phép KD</dt>
-              <dd>
-                <a
-                  href={org.businessLicenseUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary hover:underline font-medium"
-                >
-                  Mở tệp đính kèm
-                </a>
-              </dd>
-            </>
-          )}
       </dl>
 
       {row.pending && (
-        <div className="sticky bottom-0 border-t border-border bg-background p-3 space-y-2">
+        <div className="space-y-2 border-t border-border bg-background p-4">
           {error && (
-            <p role="alert" className="text-xs text-destructive">
+            <p role="alert" className="text-[13px] text-destructive">
               {error}
             </p>
           )}
@@ -613,10 +607,9 @@ function DetailPanel({
                   if (e.key === "Escape") onCancelReject();
                 }}
                 placeholder="Lý do từ chối (bắt buộc, gửi cho BTC)"
-                className="h-8 text-xs"
               />
               {reasonError && (
-                <p className="text-xs text-destructive">
+                <p className="text-[13px] text-destructive">
                   Vui lòng nhập lý do từ chối.
                 </p>
               )}
@@ -635,13 +628,16 @@ function DetailPanel({
               </div>
             </form>
           ) : (
-            <div className="flex gap-2">
-              <Button className="flex-1" disabled={busy} onClick={onApprove}>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                className="flex-1 px-4"
+                disabled={busy}
+                onClick={onApprove}
+              >
                 <Check /> {event ? "Duyệt mở bán" : "Phê duyệt"}
-                <Kbd tone="onPrimary">a</Kbd>
               </Button>
               <Button variant="outline" disabled={busy} onClick={onStartReject}>
-                <X /> Từ chối <Kbd>r</Kbd>
+                <X /> Từ chối
               </Button>
             </div>
           )}
@@ -658,7 +654,6 @@ function Toolbar({
   onQuery,
   searchRef,
   placeholder,
-  children,
 }: {
   title: string;
   count: string;
@@ -666,18 +661,20 @@ function Toolbar({
   onQuery: (v: string) => void;
   searchRef: React.RefObject<HTMLInputElement | null>;
   placeholder: string;
-  children?: React.ReactNode;
 }) {
   return (
-    <div className="min-h-12 shrink-0 border-b border-border bg-background p-3 flex flex-wrap items-center gap-3">
-      <h1 className="text-sm font-bold">{title}</h1>
-      <span className="text-xs text-muted-foreground tabular-nums">
-        {count}
-      </span>
-      <div className="flex-1" />
-      {children}
+    <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-background p-4">
+      <div className="space-y-1">
+        <h2 className="text-[17px] font-semibold">{title}</h2>
+        <p className="text-[13px] text-muted-foreground tabular-nums">
+          {count}
+        </p>
+      </div>
       <div className="relative w-full sm:w-64">
-        <Search className="absolute left-2 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+        <Search
+          aria-hidden="true"
+          className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+        />
         <Input
           ref={searchRef}
           value={query}
@@ -690,29 +687,9 @@ function Toolbar({
           }}
           placeholder={placeholder}
           aria-label="Tìm kiếm"
-          className="h-7 pl-7 text-xs"
+          className="pl-10"
         />
       </div>
     </div>
-  );
-}
-
-function Kbd({
-  children,
-  tone,
-}: {
-  children: React.ReactNode;
-  tone?: "onPrimary";
-}) {
-  return (
-    <kbd
-      className={`inline-flex items-center justify-center min-w-4 h-4 px-1 rounded border text-[10px] tabular-nums ${
-        tone === "onPrimary"
-          ? "border-white/30 bg-white/10 text-white"
-          : "border-border bg-secondary text-muted-foreground"
-      }`}
-    >
-      {children}
-    </kbd>
   );
 }

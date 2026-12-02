@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { useSession } from "@/features/identity";
 import { QueryProvider } from "@/shared/providers/query-provider";
-import { AdminSidebar } from "./admin-sidebar";
+import { AdminHeader } from "./admin-header";
 
 export function AdminAccess({ children }: { children: ReactNode }) {
   const { user, isLoading } = useSession();
@@ -18,9 +18,9 @@ export function AdminAccess({ children }: { children: ReactNode }) {
   if (user?.role !== "ADMIN") {
     return (
       <div className="space-y-3 p-6">
-        <h1 className="text-lg font-semibold">Khu vực quản trị</h1>
+        <h1 className="text-[17px] font-semibold">Khu vực quản trị</h1>
         <p>Tính năng này yêu cầu tài khoản quản trị viên.</p>
-        <Link href={user ? "/" : "/auth/login"} className="underline">
+        <Link href={user ? "/" : "/login"} className="underline">
           {user ? "Về trang chủ" : "Đăng nhập"}
         </Link>
       </div>
@@ -28,9 +28,9 @@ export function AdminAccess({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-checkout-page text-foreground md:h-dvh md:flex-row md:overflow-hidden">
-      <AdminSidebar />
-      <main className="flex min-w-0 flex-1 flex-col md:overflow-auto">
+    <div className="flex min-h-dvh flex-col bg-checkout-page text-[15px] text-foreground">
+      <AdminHeader />
+      <main className="min-w-0 flex-1">
         <QueryProvider>{children}</QueryProvider>
       </main>
     </div>

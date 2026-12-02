@@ -69,6 +69,15 @@ const STANDARD_FILES = [
     "payout-history-view",
   ].map((name) => `features/organizer/ui/${name}.tsx`),
   ...[
+    "admin-access",
+    "admin-header",
+    "admin-page",
+    "event-control-list",
+    "event-control-page",
+    "event-control-status",
+  ].map((name) => `features/moderation/ui/${name}.tsx`),
+  ...[
+    "admin-transactions-view",
     "settlement-dashboard",
     "fee-settings-view",
     "payout-view",

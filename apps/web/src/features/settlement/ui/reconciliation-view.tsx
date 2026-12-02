@@ -9,6 +9,7 @@ import {
 } from "@tickethub/shared";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
+import { CustomSelect } from "@/shared/ui/custom-select";
 import { Input } from "@/shared/ui/input";
 import { PageNavigation } from "@/shared/ui/page-navigation";
 import {
@@ -32,6 +33,10 @@ const labels: Record<ReconciliationStatus, string> = {
   MISSING_TRANSACTION: "Thiếu giao dịch",
   ORPHAN_TRANSACTION: "Thiếu đơn hàng tương ứng",
 };
+const statusOptions = [
+  { value: "ALL", label: "Tất cả" },
+  ...ReconciliationStatusEnum.map((value) => ({ value, label: labels[value] })),
+];
 
 export function ReconciliationView() {
   const [status, setStatus] = useState("ALL");
@@ -52,29 +57,26 @@ export function ReconciliationView() {
 
   return (
     <div className="space-y-6">
-      <section className="space-y-4 rounded-3xl bg-background p-6 shadow-sheet">
+      <section className="space-y-4 rounded-2xl border border-border bg-background p-4 sm:p-6">
         <h2 className="text-[17px] font-semibold tracking-tight">
           Đối soát giao dịch VNPay
         </h2>
         <div className="flex flex-wrap items-end gap-4">
-          <label className="grid gap-1.5 text-[13px] font-semibold">
-            Trạng thái đối soát
-            <select
+          <div className="grid w-full min-w-0 gap-2 text-[13px] font-semibold sm:w-64">
+            <label htmlFor="admin-reconciliation-status">
+              Trạng thái đối soát
+            </label>
+            <CustomSelect
+              id="admin-reconciliation-status"
               value={status}
-              className="h-12 rounded-full border border-transparent bg-field px-5 text-[15px] font-normal text-foreground outline-none focus-visible:border-primary"
-              onChange={(event) => {
-                setStatus(event.target.value);
+              onChange={(next) => {
+                setStatus(next);
                 setPage(1);
               }}
-            >
-              <option value="ALL">Tất cả</option>
-              {ReconciliationStatusEnum.map((value) => (
-                <option key={value} value={value}>
-                  {labels[value]}
-                </option>
-              ))}
-            </select>
-          </label>
+              options={statusOptions}
+              className="w-full"
+            />
+          </div>
           <form
             className="flex flex-1 flex-wrap items-end gap-3"
             onSubmit={(event) => {
@@ -130,7 +132,7 @@ export function ReconciliationView() {
       </section>
 
       {report.isPending && (
-        <div className="rounded-3xl bg-background p-6 shadow-sheet">
+        <div className="rounded-2xl border border-border bg-background p-4 sm:p-6">
           <p role="status" className="text-[15px] text-muted-foreground">
             Đang tải đối soát...
           </p>
@@ -139,7 +141,7 @@ export function ReconciliationView() {
       {report.isError && (
         <div
           role="alert"
-          className="rounded-3xl bg-background p-6 shadow-sheet"
+          className="rounded-2xl border border-border bg-background p-4 sm:p-6"
         >
           <p className="text-[15px] font-semibold text-destructive">
             {report.error.message}
@@ -162,7 +164,7 @@ export function ReconciliationView() {
             ].map(([label, value]) => (
               <div
                 key={label}
-                className="rounded-3xl bg-background p-4 shadow-sheet"
+                className="rounded-2xl border border-border bg-background p-4"
               >
                 <dt className="text-[13px] text-muted-foreground">{label}</dt>
                 <dd className="mt-1 break-words text-[17px] font-semibold tabular-nums text-foreground">
@@ -171,7 +173,7 @@ export function ReconciliationView() {
               </div>
             ))}
           </dl>
-          <div className="overflow-hidden rounded-3xl bg-background p-4 shadow-sheet sm:p-6">
+          <div className="overflow-hidden rounded-2xl border border-border bg-background p-4 sm:p-6">
             <Table aria-label="Giao dịch đối soát">
               <TableHeader>
                 <TableRow>
