@@ -49,7 +49,7 @@ export function MyTicketsLink({
       href="/buyer/orders"
       aria-current={current ? "page" : undefined}
       className={cn(
-        "flex min-h-11 min-w-11 items-center justify-center px-2 text-[13px] whitespace-nowrap decoration-2 underline-offset-8 transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none sm:text-[15px]",
+        "flex min-h-11 min-w-11 items-center justify-center px-2 text-[13px] whitespace-nowrap decoration-2 underline-offset-8 transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none max-[359px]:px-1 sm:text-[15px]",
         current
           ? "font-semibold text-foreground underline"
           : "text-muted-foreground",
