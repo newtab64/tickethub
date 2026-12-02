@@ -3,14 +3,33 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Desktop màn hình thấp: giảm chiều cao để trang thanh toán vừa 768px. */
+@custom-variant short (@media (min-width: 64rem) and (max-height: 800px));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: var(--font-mono), ui-monospace, monospace;
-  --font-heading: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans:
+    "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    sans-serif;
+  --font-heading:
+    "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    sans-serif;
   --color-ring: var(--ring);
+  --color-primary-strong: var(--primary-strong);
+  --color-checkout-page: var(--checkout-page);
+  --color-checkout-border: var(--checkout-border);
+  --color-fill: var(--fill);
+  --color-fill-hover: var(--fill-hover);
+  --color-field: var(--field);
+  --color-control-border: var(--control-border);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-border: var(--success-border);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --shadow-sheet:
+    0 1px 2px rgb(16 26 32 / 0.06), 0 16px 40px rgb(16 26 32 / 0.1);
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
@@ -20,6 +39,7 @@
   --color-muted: var(--muted);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-secondary: var(--secondary);
+  --color-surface-dark: var(--surface-dark);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
   --color-popover-foreground: var(--popover-foreground);
@@ -40,21 +60,35 @@
   --card-foreground: #141d23;
   --popover: #ffffff;
   --popover-foreground: #141d23;
-  --primary: #059669;
+  --primary: #4338ca;
   --primary-foreground: #ffffff;
   --secondary: #eff1f2;
   --secondary-foreground: #141d23;
   --muted: #f5f7f8;
   --muted-foreground: #606970;
-  --accent: #ecfdf5;
-  --accent-foreground: #065f46;
+  --accent: #eef2ff;
+  --accent-foreground: #3730a3;
   --destructive: #d51b34;
   --border: #dfe3e5;
   --input: #dfe3e5;
-  --ring: #10b981;
+  --ring: #6366f1;
+  --surface-dark: #0c141a;
   --venue-stage: #334155;
   --venue-pitch: #4ade80;
   --venue-pitch-stroke: #22c55e;
+  --primary-strong: #3730a3;
+  --checkout-page: #e4e9ec;
+  --checkout-border: #c9d2d8;
+  --warning: #9a3412;
+  --warning-soft: #fff7ed;
+  --warning-ring: #ea580c;
+  --success: #047857;
+  --success-soft: #ecfdf5;
+  --success-border: #a7f3d0;
+  --fill: #e1e4e8;
+  --fill-hover: #d0d5db;
+  --field: #eceef1;
+  --control-border: #aab4bc;
   --radius: 12px;
   --auth-stage-offset: 0px;
 }
@@ -72,6 +106,10 @@
   body {
     @apply bg-background text-foreground font-sans;
     letter-spacing: -0.005em;
+  }
+  button,
+  [role="button"] {
+    line-height: normal;
   }
 }
 
@@ -97,4 +135,106 @@
 }
 .ticket-notch-horizontal::after {
   right: -11px;
+}
+
+/* Thanh tim kiem tren header truot ra tu phia bieu tuong ben phai */
+@keyframes header-search-slide {
+  from {
+    clip-path: inset(0 0 0 calc(100% - 3rem) round 9999px);
+    opacity: 0.4;
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 9999px);
+    opacity: 1;
+  }
+}
+
+.header-search-slide {
+  animation: header-search-slide 250ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header-search-slide {
+    animation: none;
+  }
+}
+
+/* Sơ đồ phân khu tương tác ở trang chi tiết sự kiện */
+.event-zone-map g[data-zone] .sec {
+  fill: var(--background);
+  stroke: var(--border);
+  stroke-width: 6px;
+  opacity: 0.7;
+  transition:
+    fill 150ms ease,
+    opacity 150ms ease;
+}
+
+.event-zone-map g[data-zone] text {
+  pointer-events: none;
+  fill: var(--muted-foreground);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-weight: 600;
+}
+
+.event-zone-map g[data-zone-mapped] {
+  cursor: pointer;
+}
+
+.event-zone-map g[data-zone-mapped] .sec {
+  fill: var(--accent);
+  stroke: var(--ring);
+  stroke-width: 8px;
+  opacity: 1;
+}
+
+.event-zone-map g[data-zone-mapped] text {
+  fill: var(--accent-foreground);
+}
+
+.event-zone-map g[data-zone-soldout] {
+  cursor: not-allowed;
+}
+
+.event-zone-map g[data-zone-soldout] .sec {
+  fill: var(--secondary);
+  stroke: var(--border);
+  opacity: 0.6;
+}
+
+.event-zone-map g[data-zone-dim] {
+  opacity: 0.3;
+}
+
+.event-zone-map g[data-zone-active] .sec {
+  fill: var(--primary);
+  stroke: var(--primary-strong);
+  stroke-width: 12px;
+  opacity: 1;
+}
+
+.event-zone-map g[data-zone-active] text {
+  fill: var(--primary-foreground);
+}
+
+.event-zone-map .stage {
+  fill: var(--venue-stage);
+}
+
+.event-zone-map .stage-label {
+  fill: var(--primary-foreground);
+}
+
+.event-zone-map .pitch {
+  fill: var(--venue-pitch);
+}
+
+.event-zone-map .pitch-mark {
+  stroke: var(--venue-pitch-stroke);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .event-zone-map g[data-zone] .sec {
+    transition: none;
+  }
 }

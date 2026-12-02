@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { verifyJwt } from "./lib/auth-crypto";
+import { verifyJwt } from "@/features/identity/server";
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -40,11 +40,32 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // 3. Bao ve trang Ve cua toi (/my-tickets/*) -> Yeu cau BUYER da dang nhap
-  if (pathname.startsWith("/my-tickets")) {
+  // 2b. Bao ve cum Route GATE (/gate/*) -> Chi cho phep GATE_STAFF hoac ADMIN
+  if (pathname.startsWith("/gate")) {
     if (!jwtPayload) {
       const authUrl = new URL("/auth", request.url);
-      authUrl.searchParams.set("redirect", pathname);
+      authUrl.searchParams.set(
+        "redirect",
+        `${pathname}${request.nextUrl.search}`,
+      );
+      return NextResponse.redirect(authUrl);
+    }
+    if (userRole !== "GATE_STAFF" && userRole !== "ADMIN") {
+      const homeUrl = new URL("/", request.url);
+      homeUrl.searchParams.set("error", "forbidden_gate");
+      return NextResponse.redirect(homeUrl);
+    }
+  }
+
+  // 3. Bao ve trang Ve cua toi (/my-tickets/*) va trang Thanh toan (/checkout) -> Yeu cau BUYER da dang nhap
+  // Khong chan /checkout/result va /checkout/vnpay-return de nguoi mua quay ve tu VNPay van xem duoc ket qua
+  if (pathname.startsWith("/my-tickets") || pathname === "/checkout") {
+    if (!jwtPayload) {
+      const authUrl = new URL("/auth", request.url);
+      authUrl.searchParams.set(
+        "redirect",
+        `${pathname}${request.nextUrl.search}`,
+      );
       return NextResponse.redirect(authUrl);
     }
     // ADMIN va ORGANIZER khong the mua ve -> Tu dong dieu huong ve portal quan ly tuong ung
@@ -60,5 +81,11 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/organizer/:path*", "/my-tickets/:path*"],
+  matcher: [
+    "/admin/:path*",
+    "/organizer/:path*",
+    "/gate/:path*",
+    "/my-tickets/:path*",
+    "/checkout",
+  ],
 };

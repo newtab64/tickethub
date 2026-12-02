@@ -1,6 +1,6 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { verifyJwt } from "../src/lib/auth-crypto.ts";
+import { verifyJwt } from "../src/features/identity/api/jwt-verify.ts";
 
 const SECRET = "tickethub-super-secret-development-jwt-key-2026-min-32-chars";
 
@@ -110,5 +110,15 @@ describe("Next.js Edge Proxy: Cryptographic JWT Verification", () => {
     assert.equal(await verifyJwt("not-a-token"), null);
     assert.equal(await verifyJwt("part1.part2"), null);
     assert.equal(await verifyJwt("part1.part2.part3.part4"), null);
+  });
+
+  test("Tu choi token khong co truong exp", async () => {
+    const noExpToken = await createSignedJwt({
+      sub: "user-no-exp",
+      role: "ADMIN",
+    });
+
+    const verified = await verifyJwt(noExpToken);
+    assert.equal(verified, null);
   });
 });

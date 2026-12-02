@@ -12,6 +12,10 @@ import { refunds } from "./refunds";
 import { gates } from "./gates";
 import { eventStaff } from "./event-staff";
 import { payouts } from "./payouts";
+import { venues } from "./venues";
+import { venueLayouts } from "./venue-layouts";
+import { eventFavorites } from "./event-favorites";
+import { eventPromotions } from "./event-promotions";
 
 export const usersRelations = relations(users, ({ one, many }) => ({
   organizerProfile: one(organizerProfiles, {
@@ -21,6 +25,7 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   orders: many(orders),
   tickets: many(tickets),
   eventStaffAssignments: many(eventStaff),
+  favoriteEvents: many(eventFavorites),
 }));
 
 export const organizerProfilesRelations = relations(
@@ -36,6 +41,7 @@ export const organizerProfilesRelations = relations(
     }),
     events: many(events),
     payouts: many(payouts),
+    promotions: many(eventPromotions),
   }),
 );
 
@@ -44,6 +50,14 @@ export const eventsRelations = relations(events, ({ one, many }) => ({
     fields: [events.organizerId],
     references: [organizerProfiles.id],
   }),
+  venue: one(venues, {
+    fields: [events.venueId],
+    references: [venues.id],
+  }),
+  venueLayout: one(venueLayouts, {
+    fields: [events.venueLayoutId],
+    references: [venueLayouts.id],
+  }),
   ticketTypes: many(ticketTypes),
   seats: many(seats),
   orders: many(orders),
@@ -51,7 +65,25 @@ export const eventsRelations = relations(events, ({ one, many }) => ({
   gates: many(gates),
   staff: many(eventStaff),
   payouts: many(payouts),
+  favorites: many(eventFavorites),
+  promotions: many(eventPromotions),
 }));
+
+export const venuesRelations = relations(venues, ({ many }) => ({
+  layouts: many(venueLayouts),
+  events: many(events),
+}));
+
+export const venueLayoutsRelations = relations(
+  venueLayouts,
+  ({ one, many }) => ({
+    venue: one(venues, {
+      fields: [venueLayouts.venueId],
+      references: [venues.id],
+    }),
+    events: many(events),
+  }),
+);
 
 export const ticketTypesRelations = relations(ticketTypes, ({ one, many }) => ({
   event: one(events, {
@@ -196,3 +228,28 @@ export const payoutsRelations = relations(payouts, ({ one }) => ({
     references: [users.id],
   }),
 }));
+
+export const eventFavoritesRelations = relations(eventFavorites, ({ one }) => ({
+  user: one(users, {
+    fields: [eventFavorites.userId],
+    references: [users.id],
+  }),
+  event: one(events, {
+    fields: [eventFavorites.eventId],
+    references: [events.id],
+  }),
+}));
+
+export const eventPromotionsRelations = relations(
+  eventPromotions,
+  ({ one }) => ({
+    event: one(events, {
+      fields: [eventPromotions.eventId],
+      references: [events.id],
+    }),
+    organizer: one(organizerProfiles, {
+      fields: [eventPromotions.organizerId],
+      references: [organizerProfiles.id],
+    }),
+  }),
+);

@@ -1,3 +1,5 @@
+import { parseIpAllowlist, isAllowedIp } from "./config/ip-allowlist";
+import { initializePaymentMonitoring } from "./monitoring/payment-monitoring";
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
 import {
@@ -9,21 +11,36 @@ import { AppModule } from "./app.module";
 import { env } from "./config/env.config";
 
 async function bootstrap() {
+  initializePaymentMonitoring();
+  const trusted = parseIpAllowlist(env.TRUSTED_PROXY_CIDRS);
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
     new FastifyAdapter({
-      logger: env.NODE_ENV !== "production",
+      trustProxy: (ip) => isAllowedIp(trusted, ip),
+      logger: {
+        serializers: {
+          req: (request: { method?: string; url?: string; ip?: string }) => ({
+            method: request.method ?? "",
+            url: request.url?.split("?")[0] ?? "",
+            remoteAddress: request.ip ?? "",
+          }),
+        },
+      },
     }),
   );
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  await app.register(fastifyCookie as any, {
+  await app.register(fastifyCookie, {
     secret: env.JWT_SECRET,
   });
 
+  const allowedOrigins = env.CORS_ORIGINS.split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
   app.enableCors({
-    origin: true,
+    origin: allowedOrigins,
     credentials: true,
+    methods: ["GET", "HEAD", "POST", "PATCH", "DELETE", "OPTIONS", "PUT"],
   });
   app.enableShutdownHooks();
 
