@@ -9,6 +9,7 @@ import {
 } from "@tickethub/shared";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
+import { CustomSelect } from "@/shared/ui/custom-select";
 import { Input } from "@/shared/ui/input";
 import { PageNavigation } from "@/shared/ui/page-navigation";
 import {
@@ -32,6 +33,10 @@ const labels: Record<ReconciliationStatus, string> = {
   MISSING_TRANSACTION: "Thiếu giao dịch",
   ORPHAN_TRANSACTION: "Thiếu đơn hàng tương ứng",
 };
+const statusOptions = [
+  { value: "ALL", label: "Tất cả" },
+  ...ReconciliationStatusEnum.map((value) => ({ value, label: labels[value] })),
+];
 
 export function ReconciliationView() {
   const [status, setStatus] = useState("ALL");
@@ -57,24 +62,21 @@ export function ReconciliationView() {
           Đối soát giao dịch VNPay
         </h2>
         <div className="flex flex-wrap items-end gap-4">
-          <label className="grid gap-1.5 text-[13px] font-semibold">
-            Trạng thái đối soát
-            <select
+          <div className="grid w-full min-w-0 gap-2 text-[13px] font-semibold sm:w-64">
+            <label htmlFor="admin-reconciliation-status">
+              Trạng thái đối soát
+            </label>
+            <CustomSelect
+              id="admin-reconciliation-status"
               value={status}
-              className="h-12 rounded-full border border-transparent bg-field px-5 text-[15px] font-normal text-foreground outline-none focus-visible:border-primary"
-              onChange={(event) => {
-                setStatus(event.target.value);
+              onChange={(next) => {
+                setStatus(next);
                 setPage(1);
               }}
-            >
-              <option value="ALL">Tất cả</option>
-              {ReconciliationStatusEnum.map((value) => (
-                <option key={value} value={value}>
-                  {labels[value]}
-                </option>
-              ))}
-            </select>
-          </label>
+              options={statusOptions}
+              className="w-full"
+            />
+          </div>
           <form
             className="flex flex-1 flex-wrap items-end gap-3"
             onSubmit={(event) => {

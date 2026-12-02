@@ -7,12 +7,19 @@ import Link from "next/link";
 import { ArrowRight, Search } from "lucide-react";
 import { EventControlQuerySchema } from "@tickethub/shared";
 import { Button } from "@/shared/ui/button";
+import { CustomSelect } from "@/shared/ui/custom-select";
 import { Input } from "@/shared/ui/input";
 import { PageNavigation } from "@/shared/ui/page-navigation";
 import { formatDateTimeVi } from "@/shared/lib/format-vi";
 import { AdminEventPoster } from "./admin-event-poster";
 import { EventControlStatus } from "./event-control-status";
 import { getEventControls } from "../api/event-control-api";
+
+const statusOptions = [
+  { value: "", label: "Tất cả trạng thái" },
+  { value: "PUBLISHED", label: "Đã công bố" },
+  { value: "SUSPENDED", label: "Đang đình chỉ" },
+];
 
 export function EventControlList() {
   const [status, setStatus] = useState("");
@@ -36,21 +43,19 @@ export function EventControlList() {
         Điều khiển sự kiện
       </h1>
       <div className="flex flex-wrap items-end gap-4 rounded-2xl border border-border bg-background p-4">
-        <label className="grid w-full gap-2 text-[13px] font-semibold sm:w-auto">
-          Trạng thái
-          <select
-            className="h-12 cursor-pointer rounded-full bg-field px-4 text-[15px] font-normal focus-visible:outline-2 focus-visible:outline-ring"
+        <div className="grid w-full min-w-0 gap-2 text-[13px] font-semibold sm:w-48">
+          <label htmlFor="admin-event-status">Trạng thái</label>
+          <CustomSelect
+            id="admin-event-status"
             value={status}
-            onChange={(event) => {
-              setStatus(event.target.value);
+            onChange={(next) => {
+              setStatus(next);
               setPage(1);
             }}
-          >
-            <option value="">Tất cả trạng thái</option>
-            <option value="PUBLISHED">Đã công bố</option>
-            <option value="SUSPENDED">Đang đình chỉ</option>
-          </select>
-        </label>
+            options={statusOptions}
+            className="w-full"
+          />
+        </div>
         <form
           className="flex w-full min-w-0 flex-wrap items-end gap-2 sm:w-auto sm:flex-1"
           onSubmit={(event) => {
