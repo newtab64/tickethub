@@ -177,14 +177,23 @@ test("Màn 320px: nút trên header và ô lọc đơn nằm trọn trong màn h
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Điều hướng chính" });
   const account = nav.getByRole("button", { name: "Tài khoản" });
+  const tickets = nav.getByRole("link", { name: "Vé của tôi" });
   await expect(account).toBeVisible();
+  await expect(tickets).toBeVisible();
+  await expect(tickets).toHaveText("Vé của tôi", { useInnerText: true });
+  await expect(tickets.locator("svg")).toHaveCount(0);
+  const ticketsBox = (await tickets.boundingBox())!;
+  expect(ticketsBox.height).toBeGreaterThanOrEqual(44);
+  expect(ticketsBox.width).toBeGreaterThanOrEqual(44);
   const right = async (target: typeof nav) => {
     const box = (await target.boundingBox())!;
     return box.x + box.width;
   };
   expect(await right(account)).toBeLessThanOrEqual(await right(nav));
 
-  await page.goto("/buyer/orders");
+  await tickets.click();
+  await expect(page).toHaveURL(/\/buyer\/orders$/);
+  await expect(tickets).toHaveAttribute("aria-current", "page");
   const filter = page.getByRole("combobox", { name: "Lọc theo trạng thái" });
   await expect(filter).toBeVisible();
   expect(await right(filter as typeof nav)).toBeLessThanOrEqual(320);

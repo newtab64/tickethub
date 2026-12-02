@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Ticket } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { Logo } from "./logo";
 
@@ -48,18 +47,16 @@ export function MyTicketsLink({
   return (
     <Link
       href="/buyer/orders"
-      aria-label="Vé của tôi"
       aria-current={current ? "page" : undefined}
       className={cn(
-        "flex size-11 items-center justify-center gap-1.5 rounded-full text-[15px] whitespace-nowrap decoration-2 underline-offset-8 transition-colors hover:text-foreground max-sm:hover:bg-fill sm:w-auto sm:rounded-none sm:px-2 sm:hover:underline motion-reduce:transition-none",
+        "flex min-h-11 min-w-11 items-center justify-center px-2 text-[13px] whitespace-nowrap decoration-2 underline-offset-8 transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none max-[359px]:px-1 sm:text-[15px]",
         current
-          ? "font-semibold text-foreground sm:underline"
+          ? "font-semibold text-foreground underline"
           : "text-muted-foreground",
         className,
       )}
     >
-      <Ticket aria-hidden="true" className="size-4.5 shrink-0" />
-      <span className="hidden sm:inline">Vé của tôi</span>
+      Vé của tôi
     </Link>
   );
 }
