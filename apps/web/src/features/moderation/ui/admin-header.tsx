@@ -54,14 +54,7 @@ export function AdminHeader() {
         center={
           <AdminNavigation className="hidden items-center justify-end gap-2 lg:flex" />
         }
-        actions={
-          <>
-            <span className="text-[13px] font-semibold whitespace-nowrap text-muted-foreground">
-              Quản trị
-            </span>
-            <HeaderActions />
-          </>
-        }
+        actions={<HeaderActions />}
       />
       <AdminNavigation className="mx-4 mt-2 flex flex-wrap items-center justify-center gap-x-2 border-b border-checkout-border sm:mx-6 lg:hidden" />
     </div>
