@@ -1,66 +1,85 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
-import type { LucideIcon } from "lucide-react";
+import { cn } from "@/shared/lib/utils";
 
-interface HeroTab {
+export interface HeroTab {
   key: string;
   label: string;
-  icon: LucideIcon;
 }
 
-// Banner dau trang dung chung cho /faq va /guide. Tab la lien ket (?param=key),
-// khong can JavaScript o trinh duyet.
+// Dai dau trang toi mau dung chung cho /faq va /guide, dong bo chieu rong 1200px voi SiteHeader.
 export function SupportHero({
-  eyebrow,
-  eyebrowIcon: EyebrowIcon,
   title,
   description,
   tabs,
   activeKey,
   basePath,
   param,
+  rightSlot,
+  tabsRightSlot,
+  headClassName,
+  onTabSelect,
 }: {
-  eyebrow: string;
-  eyebrowIcon: LucideIcon;
   title: string;
   description: string;
   tabs: HeroTab[];
   activeKey: string;
   basePath: string;
   param: string;
+  rightSlot?: ReactNode;
+  tabsRightSlot?: ReactNode;
+  headClassName?: string;
+  onTabSelect?: (key: string) => void;
 }) {
   return (
-    <section className="bg-surface-dark text-white pt-24 pb-10 border-b border-border">
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
-        <div className="max-w-2xl space-y-2.5">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-accent">
-            <EyebrowIcon className="size-3.5" aria-hidden="true" /> {eyebrow}
-          </span>
-          <h1 className="text-[24px] sm:text-[30px] font-extrabold tracking-tight leading-tight">
-            {title}
-          </h1>
-          <p className="text-[13.5px] text-white/75 leading-relaxed">
-            {description}
-          </p>
+    <section className="bg-surface-dark pt-24 pb-0 text-background sm:pt-26">
+      <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
+        <div
+          className={cn(
+            "flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-8",
+            headClassName,
+          )}
+        >
+          <div className="min-w-0 space-y-1.5">
+            <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-background">
+              {title}
+            </h1>
+            <p className="text-[15px] leading-relaxed text-background/75">
+              {description}
+            </p>
+          </div>
+          {rightSlot}
         </div>
-        <nav aria-label={title} className="mt-6 flex flex-wrap gap-2">
-          {tabs.map(({ key, label, icon: Icon }) => (
-            <Link
-              key={key}
-              href={`${basePath}?${param}=${key}`}
-              prefetch={false}
-              scroll={false}
-              aria-current={key === activeKey ? "page" : undefined}
-              className={`h-9 px-3.5 rounded-md text-[13px] font-bold inline-flex items-center gap-2 transition-colors ${
-                key === activeKey
-                  ? "bg-primary text-white"
-                  : "bg-white/10 text-white/80 hover:bg-white/15 hover:text-white"
-              }`}
-            >
-              <Icon className="size-3.5" aria-hidden="true" />
-              {label}
-            </Link>
-          ))}
-        </nav>
+
+        <div className="mt-5 flex items-center justify-between gap-6 border-t border-background/12">
+          <nav
+            aria-label={title}
+            className="flex min-w-0 flex-1 items-center gap-4 overflow-x-auto sm:gap-8"
+          >
+            {tabs.map(({ key, label }) => {
+              const current = key === activeKey;
+              return (
+                <Link
+                  key={key}
+                  href={`${basePath}?${param}=${key}`}
+                  prefetch={false}
+                  scroll={false}
+                  onClick={onTabSelect ? () => onTabSelect(key) : undefined}
+                  aria-current={current ? "page" : undefined}
+                  className={cn(
+                    "inline-flex min-h-12 shrink-0 items-center border-b-2 text-[15px] whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid motion-reduce:transition-none",
+                    current
+                      ? "border-background font-semibold text-background"
+                      : "border-transparent text-background/65 hover:text-background",
+                  )}
+                >
+                  {label}
+                </Link>
+              );
+            })}
+          </nav>
+          {tabsRightSlot}
+        </div>
       </div>
     </section>
   );

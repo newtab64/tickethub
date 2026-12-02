@@ -116,9 +116,9 @@ describe("Design tokens: mau nhan cham", () => {
       path.join(WEB, "src/features/support/ui/support-hero.tsx"),
       "utf8",
     );
-    const eyebrow = hero.match(/uppercase tracking-wider text-([a-z-]+)"/)?.[1];
-    assert.ok(eyebrow, "khong tim thay nhan hero");
-    assert.ok(contrast(token(eyebrow), token("surface-dark")) >= 4.5, eyebrow);
+    const fg = hero.match(/bg-surface-dark[^"]*text-([a-z-]+)/)?.[1];
+    assert.ok(fg, "khong tim thay mau chu tren nen toi hero");
+    assert.ok(contrast(token(fg), token("surface-dark")) >= 4.5, fg);
   });
 
   test("dung mau boi den mac dinh cua trinh duyet", () => {

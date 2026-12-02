@@ -1,87 +1,99 @@
+import { cn } from "@/shared/lib/utils";
+import { Card } from "@/shared/ui/card";
 import {
   PRIVACY_BLOCKS,
   REFUND_NOTES,
   REFUND_POLICIES,
   TERMS_SECTIONS,
+  type RefundTone,
 } from "../data/faq-content";
 
-const ARTICLE =
-  "bg-card border border-border rounded-lg p-6 sm:p-8 shadow-sm max-w-4xl space-y-5";
+const TONE_TEXT: Record<RefundTone, string> = {
+  success: "text-success",
+  warning: "text-warning",
+  neutral: "text-muted-foreground",
+};
 
-export function TermsSection() {
+function EditorialBlocks({
+  blocks,
+}: {
+  blocks: { title: string; body: string }[];
+}) {
   return (
-    <article className={ARTICLE}>
-      <h2 className="text-[18px] font-bold text-foreground">
-        Điều khoản sử dụng
-      </h2>
-      <div className="space-y-4 text-[13.5px] leading-relaxed">
-        {TERMS_SECTIONS.map((section) => (
-          <section key={section.title} className="space-y-1.5">
-            <h3 className="font-bold text-[14.5px] text-foreground">
-              {section.title}
-            </h3>
-            <p className="text-muted-foreground">{section.body}</p>
+    <Card className="gap-0 p-6 sm:p-8">
+      <div className="divide-y divide-border">
+        {blocks.map((block) => (
+          <section
+            key={block.title}
+            className="grid grid-cols-1 gap-2 py-6 first:pt-0 last:pb-0 md:grid-cols-[280px_minmax(0,1fr)] md:items-baseline md:gap-8"
+          >
+            <h2 className="text-[17px] leading-snug font-semibold text-foreground">
+              {block.title}
+            </h2>
+            <p className="text-[15px] leading-relaxed text-muted-foreground">
+              {block.body}
+            </p>
           </section>
         ))}
       </div>
-    </article>
+    </Card>
   );
 }
 
+export function TermsSection() {
+  return <EditorialBlocks blocks={TERMS_SECTIONS} />;
+}
+
 export function PrivacySection() {
-  return (
-    <article className={ARTICLE}>
-      <h2 className="text-[18px] font-bold text-foreground">
-        Chính sách bảo mật
-      </h2>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-[13px]">
-        {PRIVACY_BLOCKS.map((block) => (
-          <div
-            key={block.title}
-            className="p-4 rounded-md bg-muted border border-border space-y-1.5"
-          >
-            <h3 className="font-bold text-foreground">{block.title}</h3>
-            <p className="text-muted-foreground leading-relaxed">
-              {block.body}
-            </p>
-          </div>
-        ))}
-      </div>
-    </article>
-  );
+  return <EditorialBlocks blocks={PRIVACY_BLOCKS} />;
 }
 
 export function RefundSection() {
   return (
-    <article className={ARTICLE}>
-      <h2 className="text-[18px] font-bold text-foreground">
-        Chính sách hoàn vé
-      </h2>
-      <ul className="list-disc pl-5 space-y-1 text-[13.5px] text-muted-foreground">
-        {REFUND_NOTES.map((note) => (
-          <li key={note}>{note}</li>
-        ))}
-      </ul>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <Card className="gap-0 p-6 sm:p-8">
+      <div className="grid grid-cols-1 gap-7 lg:grid-cols-3 lg:gap-0 lg:divide-x lg:divide-border">
         {REFUND_POLICIES.map((policy) => (
           <section
             key={policy.name}
-            className="border border-border rounded-md overflow-hidden"
+            className="border-t border-border pt-6 first:border-t-0 first:pt-0 lg:border-t-0 lg:px-7 lg:pt-0 lg:first:pl-0 lg:last:pr-0"
           >
-            <h3 className="bg-muted px-4 py-2.5 text-[14px] font-bold text-foreground">
+            <h2 className="text-[17px] font-semibold text-foreground">
               {policy.name}
-            </h3>
-            <ul className="divide-y divide-border text-[13px]">
+            </h2>
+            <ul className="mt-3 divide-y divide-border">
               {policy.rows.map((row) => (
-                <li key={row.when} className="px-4 py-3 space-y-0.5">
-                  <p className="text-muted-foreground">{row.when}</p>
-                  <p className="font-bold text-foreground">{row.result}</p>
+                <li
+                  key={row.when}
+                  className="space-y-1 py-3 first:pt-1 last:pb-0"
+                >
+                  <p className="text-[15px] leading-relaxed text-muted-foreground">
+                    {row.when}
+                  </p>
+                  <p
+                    className={cn(
+                      "text-[15px] font-semibold whitespace-nowrap tabular-nums",
+                      TONE_TEXT[row.tone],
+                    )}
+                  >
+                    {row.result}
+                  </p>
                 </li>
               ))}
             </ul>
           </section>
         ))}
       </div>
-    </article>
+
+      <div className="mt-7 space-y-3 border-t border-border pt-6">
+        <h2 className="text-[15px] font-semibold text-foreground">
+          Lưu ý chung
+        </h2>
+        <ul className="grid list-disc grid-cols-1 gap-x-8 gap-y-2 pl-5 text-[15px] leading-relaxed text-muted-foreground md:grid-cols-2">
+          {REFUND_NOTES.map((note) => (
+            <li key={note}>{note}</li>
+          ))}
+        </ul>
+      </div>
+    </Card>
   );
 }

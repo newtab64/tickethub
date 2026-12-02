@@ -78,6 +78,13 @@ const STANDARD_FILES = [
     (name) => `features/gate/ui/${name}.tsx`,
   ),
   "app/(gate)/layout.tsx",
+  ...[
+    "faq-page",
+    "faq-explorer",
+    "guide-page",
+    "legal-sections",
+    "support-hero",
+  ].map((name) => `features/support/ui/${name}.tsx`),
 ];
 const LOGO = "shared/ui/logo.tsx";
 
