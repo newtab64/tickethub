@@ -136,7 +136,7 @@ export function GateScannerPage({
                 onChange={(event) => vm.setQrInput(event.target.value)}
                 placeholder="Dán chuỗi QR hoặc quét từ đầu đọc cầm tay..."
                 aria-label="Chuỗi mã QR"
-                className="flex-1 font-mono"
+                className="flex-1 tabular-nums"
               />
               <Button
                 type="submit"
@@ -225,7 +225,7 @@ export function GateScannerPage({
                     value={vm.ticketCode}
                     onChange={(event) => vm.setTicketCode(event.target.value)}
                     placeholder="Nhập mã vé trong email xác nhận"
-                    className="font-mono"
+                    className="tabular-nums"
                   />
                 </div>
 
@@ -314,7 +314,7 @@ export function GateScannerPage({
             value={vm.gateIdInput}
             onChange={(event) => vm.setGateIdInput(event.target.value)}
             placeholder="Để trống nếu tài khoản đã được phân công cổng mặc định"
-            className="font-mono"
+            className="tabular-nums"
           />
         </div>
       </details>

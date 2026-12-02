@@ -62,7 +62,7 @@ export function GateFeedbackBanner({
           {feedback.ticketCode && (
             <div>
               <span className="block opacity-80">Mã vé</span>
-              <span className="font-mono font-semibold break-all">
+              <span className="font-semibold tabular-nums break-all">
                 {feedback.ticketCode}
               </span>
             </div>
