@@ -337,7 +337,9 @@ export function FeeSettingsView() {
                             : ev.payoutStatus === "PENDING" ||
                                 ev.payoutStatus === "HOLD"
                               ? "warning"
-                              : "neutral"
+                              : ev.status === "PUBLISHED"
+                                ? "success"
+                                : "destructive"
                         }
                       >
                         {payoutLabel}
