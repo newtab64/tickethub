@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { test, expect, type APIRequestContext } from "@playwright/test";
 
 const BASE = `${(process.env.API_BASE_URL ?? "http://localhost:4000").replace(/\/$/, "")}/api/v1`;
@@ -81,7 +82,10 @@ async function holdOne(
   fixture: Fixture,
 ): Promise<HoldResult> {
   const response = await request.post(`${BASE}/booking/hold`, {
-    headers: { Authorization: `Bearer ${token}` },
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Idempotency-Key": randomUUID(),
+    },
     data: {
       eventId: fixture.eventId,
       items: [{ ticketTypeId: fixture.ticketTypeId, quantity: 1 }],
@@ -142,18 +146,34 @@ test.describe("Booking - Auto-Seat Allocation concurrency", () => {
       result.status === "fulfilled" ? [result.value] : [],
     );
     const winners = fulfilled.filter((r) => r.status === 201);
+    const statusSummary = fulfilled.reduce<Record<string, number>>(
+      (summary, result) => {
+        const key = `${result.status}:${result.errorCode ?? "NONE"}`;
+        summary[key] = (summary[key] ?? 0) + 1;
+        return summary;
+      },
+      {},
+    );
+
+    test.info().annotations.push({
+      type: "response-summary",
+      description: JSON.stringify(statusSummary),
+    });
     try {
       expect(
         results.every((r) => r.status === "fulfilled"),
         "All requests must receive HTTP responses",
       ).toBe(true);
       expect(winners, "Exactly one HTTP 201 winner").toHaveLength(1);
+      const capacityRejected = fulfilled.filter(
+        (r) =>
+          r.status === 409 && r.errorCode === "INSUFFICIENT_TICKET_CAPACITY",
+      );
+
       expect(
-        fulfilled.filter(
-          (r) =>
-            r.status === 409 && r.errorCode === "INSUFFICIENT_TICKET_CAPACITY",
-        ),
-      ).toHaveLength(99);
+        capacityRejected.length,
+        `Expected 99 capacity rejections. HTTP summary: ${JSON.stringify(statusSummary)}`,
+      ).toBe(99);
       expect(winners[0]?.allocatedSeatIds).toHaveLength(1);
       expect(winners[0]?.orderId).toBeTruthy();
     } finally {
@@ -174,15 +194,37 @@ test.describe("Booking - Auto-Seat Allocation concurrency", () => {
       result.status === "fulfilled" ? [result.value] : [],
     );
     const winners = fulfilled.filter((r) => r.status === 201);
+    const statusSummary = fulfilled.reduce<Record<string, number>>(
+      (summary, result) => {
+        const key = `${result.status}:${result.errorCode ?? "NONE"}`;
+        summary[key] = (summary[key] ?? 0) + 1;
+        return summary;
+      },
+      {},
+    );
+
+    test.info().annotations.push({
+      type: "response-summary",
+      description: JSON.stringify(statusSummary),
+    });
+
     try {
       expect(
         results.every((r) => r.status === "fulfilled"),
         "All requests must receive HTTP responses",
       ).toBe(true);
-      expect(winners, "All 50 requests should succeed").toHaveLength(50);
+
+      expect(
+        winners,
+        `All 50 requests should succeed. HTTP summary: ${JSON.stringify(statusSummary)}`,
+      ).toHaveLength(50);
+
       expect(winners.every((r) => Boolean(r.orderId))).toBe(true);
+
       const allocated = winners.flatMap((r) => r.allocatedSeatIds);
+
       expect(allocated).toHaveLength(50);
+
       expect(
         new Set(allocated).size,
         "Allocated seat IDs must be unique across all orders",

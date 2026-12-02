@@ -103,7 +103,7 @@ async function seedPmLoad() {
         organizerId: organizer.id,
         title: `[PM TEST] ${category} ${city} #${String(index).padStart(2, "0")}`,
         slug,
-        description: `Sự kiện mô phỏng phục vụ kiểm thử UC02 UC03 UC04, mã ${slug}. Không dùng để bán vé thật.`,
+        description: `Sự kiện mô phỏng phục vụ kiểm thử UC02 và UC04, mã ${slug}. Không dùng để bán vé thật.`,
         category,
         bannerUrl: "https://example.test/test-banner.png",
         venueName: `Nhà thi đấu kiểm thử ${city}`,
@@ -113,8 +113,6 @@ async function seedPmLoad() {
         endTime: timing.endTime,
         gateOpeningTime: timing.gateOpeningTime,
         status: EventStatus.PUBLISHED,
-        isWaitingRoomEnabled: index <= 10,
-        maxActiveUsers: 20,
         refundPolicyType: RefundPolicyType.FLEXIBLE,
         refundPolicyRules: [],
       })
@@ -192,8 +190,6 @@ async function seedPmLoad() {
         endTime: timing.endTime,
         gateOpeningTime: timing.gateOpeningTime,
         status: EventStatus.PUBLISHED,
-        isWaitingRoomEnabled: false,
-        maxActiveUsers: 200,
         refundPolicyType: RefundPolicyType.FLEXIBLE,
         refundPolicyRules: [],
       })
@@ -232,166 +228,6 @@ async function seedPmLoad() {
 
   // Dedicated waiting-room fixtures: one event per test to avoid shared queue state.
   // Run only against an isolated dev/test database and Redis instance.
-  for (const fixture of [
-    { slug: "pm-uc03-max-active-two", label: "TC07", maxActiveUsers: 2 },
-    { slug: "pm-uc03-fifo-two", label: "TC08", maxActiveUsers: 2 },
-    { slug: "pm-uc03-two-tabs", label: "TC18", maxActiveUsers: 2 },
-    { slug: "pm-uc03-auto-promote", label: "TC15", maxActiveUsers: 1 },
-    { slug: "pm-uc03-heartbeat-expiry", label: "TC16", maxActiveUsers: 1 },
-  ]) {
-    const [existing] = await db
-      .select({ id: events.id, maxActiveUsers: events.maxActiveUsers })
-      .from(events)
-      .where(eq(events.slug, fixture.slug))
-      .limit(1);
-    if (existing) {
-      if (existing.maxActiveUsers !== fixture.maxActiveUsers) {
-        throw new Error(
-          `${fixture.slug}: expected maxActiveUsers=${fixture.maxActiveUsers}`,
-        );
-      }
-      continue;
-    }
-
-    const timing = schedule(48);
-    const [newEvent] = await db
-      .insert(events)
-      .values({
-        organizerId: organizer.id,
-        title: `[PM TEST] Waiting Room ${fixture.label}`,
-        slug: fixture.slug,
-        description: "Dedicated isolated Waiting Room test event.",
-        category: "Công nghệ",
-        bannerUrl: "https://example.test/test-banner.png",
-        venueName: "PM Test Venue",
-        venueAddress: "1 Test Street, Hanoi",
-        city: "Hà Nội",
-        startTime: timing.startTime,
-        endTime: timing.endTime,
-        gateOpeningTime: timing.gateOpeningTime,
-        status: EventStatus.PUBLISHED,
-        isWaitingRoomEnabled: true,
-        maxActiveUsers: fixture.maxActiveUsers,
-        refundPolicyType: RefundPolicyType.FLEXIBLE,
-        refundPolicyRules: [],
-      })
-      .returning({ id: events.id });
-    if (!newEvent) throw new Error(`Could not create ${fixture.slug}`);
-
-    const [ticketType] = await db
-      .insert(ticketTypes)
-      .values({
-        eventId: newEvent.id,
-        name: "PM Waiting Room Zone A",
-        description: "Dedicated UC03 Waiting Room fixture",
-        price: "100000",
-        capacity: 10,
-        isSeated: true,
-        saleStartTime: timing.saleStartTime,
-        saleEndTime: timing.saleEndTime,
-        maxPerOrder: 6,
-        sortOrder: 1,
-      })
-      .returning({ id: ticketTypes.id });
-    if (!ticketType)
-      throw new Error(`Could not create ticket type for ${fixture.slug}`);
-    await db.insert(seats).values(
-      Array.from({ length: 10 }, (_, index) => ({
-        eventId: newEvent.id,
-        ticketTypeId: ticketType.id,
-        zoneName: "PM Waiting Room Zone A",
-        rowLabel: "A",
-        seatNumber: String(index + 1).padStart(2, "0"),
-        status: SeatStatus.AVAILABLE,
-      })),
-    );
-  }
-
-  // TC19: Dedicated sold-out event. Seed only once; never alter a live event or
-  // reset existing test state. All 10 seats are sold from the start.
-  {
-    const slug = "pm-uc03-sold-out";
-    const [existing] = await db
-      .select({ id: events.id })
-      .from(events)
-      .where(eq(events.slug, slug))
-      .limit(1);
-
-    if (!existing) {
-      const timing = schedule(47);
-      const [event] = await db
-        .insert(events)
-        .values({
-          organizerId: organizer.id,
-          title: "[PM TEST] UC03 TC19 SOLD_OUT",
-          slug,
-          description: "Dedicated fully sold-out event for UC03 TC19 only.",
-          category: "Công nghệ",
-          bannerUrl: "https://example.test/test-banner.png",
-          venueName: "PM Test Venue",
-          venueAddress: "1 Test Street, Hanoi",
-          city: "Hà Nội",
-          startTime: timing.startTime,
-          endTime: timing.endTime,
-          gateOpeningTime: timing.gateOpeningTime,
-          status: EventStatus.PUBLISHED,
-          isWaitingRoomEnabled: true,
-          maxActiveUsers: 1,
-          refundPolicyType: RefundPolicyType.FLEXIBLE,
-          refundPolicyRules: [],
-        })
-        .returning({ id: events.id });
-      if (!event) throw new Error(`Could not create ${slug}`);
-
-      const [ticketType] = await db
-        .insert(ticketTypes)
-        .values({
-          eventId: event.id,
-          name: "PM SOLD_OUT Zone A",
-          description: "10 seats, all SOLD, for UC03 TC19",
-          price: "100000",
-          capacity: 10,
-          soldCount: 10,
-          heldCount: 0,
-          isSeated: true,
-          saleStartTime: timing.saleStartTime,
-          saleEndTime: timing.saleEndTime,
-          maxPerOrder: 6,
-          sortOrder: 1,
-        })
-        .returning({ id: ticketTypes.id });
-      if (!ticketType)
-        throw new Error(`Could not create ticket type for ${slug}`);
-
-      await db.insert(seats).values(
-        Array.from({ length: 10 }, (_, index) => ({
-          eventId: event.id,
-          ticketTypeId: ticketType.id,
-          zoneName: "PM SOLD_OUT Zone A",
-          rowLabel: "A",
-          seatNumber: String(index + 1).padStart(2, "0"),
-          status: SeatStatus.SOLD,
-        })),
-      );
-    } else {
-      // Refuse to silently overwrite the fixture if another test modified it.
-      const [inventory] = await db
-        .select({
-          total: sql<number>`count(*)::int`,
-          available: sql<number>`count(*) filter (where ${seats.status} = ${SeatStatus.AVAILABLE})::int`,
-        })
-        .from(seats)
-        .where(eq(seats.eventId, existing.id));
-      if (
-        Number(inventory?.total) !== 10 ||
-        Number(inventory?.available) !== 0
-      ) {
-        throw new Error(
-          `${slug}: expected 10 seats with 0 AVAILABLE; inspect test DB`,
-        );
-      }
-    }
-  }
 
   for (let index = 1; index <= BUYER_COUNT; index += 50) {
     const chunk = Array.from(
