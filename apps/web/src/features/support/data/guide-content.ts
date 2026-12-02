@@ -4,9 +4,9 @@
 export type GuideRoleKey = "buyer" | "organizer" | "staff";
 
 export const GUIDE_ROLES: { key: GuideRoleKey; label: string }[] = [
-  { key: "buyer", label: "Dành cho người mua vé" },
-  { key: "organizer", label: "Dành cho ban tổ chức" },
-  { key: "staff", label: "Dành cho nhân viên soát vé" },
+  { key: "buyer", label: "Người mua vé" },
+  { key: "organizer", label: "Ban tổ chức" },
+  { key: "staff", label: "Nhân viên soát vé" },
 ];
 
 export function parseGuideRole(value: string | undefined): GuideRoleKey {

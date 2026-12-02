@@ -5,9 +5,9 @@ export type LegalTabKey = "faq" | "terms" | "privacy" | "refund";
 
 export const LEGAL_TABS: { key: LegalTabKey; label: string }[] = [
   { key: "faq", label: "Câu hỏi thường gặp" },
+  { key: "refund", label: "Chính sách hoàn vé" },
   { key: "terms", label: "Điều khoản sử dụng" },
   { key: "privacy", label: "Chính sách bảo mật" },
-  { key: "refund", label: "Chính sách hoàn vé" },
 ];
 
 export function parseLegalTab(value: string | undefined): LegalTabKey {
@@ -15,7 +15,7 @@ export function parseLegalTab(value: string | undefined): LegalTabKey {
 }
 
 export const FAQ_CATEGORIES = [
-  { id: "all", label: "Tất cả chủ đề" },
+  { id: "all", label: "Tất cả" },
   { id: "booking", label: "Đặt vé" },
   { id: "payment", label: "Thanh toán" },
   { id: "checkin", label: "Vào cổng" },
@@ -144,29 +144,63 @@ export const PRIVACY_BLOCKS = [
   },
 ];
 
-export const REFUND_POLICIES = [
+export type RefundTone = "success" | "warning" | "neutral";
+
+export interface RefundPolicyRow {
+  when: string;
+  result: string;
+  tone: RefundTone;
+}
+
+export interface RefundPolicy {
+  name: string;
+  rows: RefundPolicyRow[];
+}
+
+export const REFUND_POLICIES: RefundPolicy[] = [
   {
     name: "Linh hoạt",
     rows: [
-      { when: "Hủy trước ngày diễn ra từ 7 ngày trở lên", result: "Hoàn 100%" },
-      { when: "Hủy từ 3 đến dưới 7 ngày trước", result: "Hoàn 50%" },
-      { when: "Hủy trong vòng 3 ngày trước", result: "Không hoàn" },
+      {
+        when: "Hủy trước ngày diễn ra từ 7 ngày trở lên",
+        result: "Hoàn 100%",
+        tone: "success",
+      },
+      {
+        when: "Hủy từ 3 đến dưới 7 ngày trước",
+        result: "Hoàn 50%",
+        tone: "warning",
+      },
+      {
+        when: "Hủy trong vòng 3 ngày trước",
+        result: "Không hoàn",
+        tone: "neutral",
+      },
     ],
   },
   {
     name: "Nghiêm ngặt",
     rows: [
-      { when: "Hủy trước ngày diễn ra từ 14 ngày trở lên", result: "Hoàn 50%" },
-      { when: "Hủy trong vòng 14 ngày trước", result: "Không hoàn" },
+      {
+        when: "Hủy trước ngày diễn ra từ 14 ngày trở lên",
+        result: "Hoàn 50%",
+        tone: "warning",
+      },
+      {
+        when: "Hủy trong vòng 14 ngày trước",
+        result: "Không hoàn",
+        tone: "neutral",
+      },
     ],
   },
   {
     name: "Không hoàn vé",
     rows: [
-      { when: "Bạn tự hủy vé", result: "Không hoàn" },
+      { when: "Bạn tự hủy vé", result: "Không hoàn", tone: "neutral" },
       {
         when: "Sự kiện bị ban tổ chức hoặc quản trị viên hủy",
         result: "Được hoàn tiền",
+        tone: "success",
       },
     ],
   },
