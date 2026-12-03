@@ -78,6 +78,7 @@ export class DrizzleRefundQuery implements RefundQueryPort {
       ? {
           refundPolicyType: row.event.refundPolicyType,
           startTime: row.event.startTime,
+          status: row.event.status,
         }
       : null;
     return { order: toOrder(row), event };
@@ -211,6 +212,7 @@ class DrizzleRefundTransaction implements RefundTransaction {
       ? {
           refundPolicyType: event.refundPolicyType,
           startTime: event.startTime,
+          status: event.status,
         }
       : null;
   }

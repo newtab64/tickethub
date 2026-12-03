@@ -6,6 +6,7 @@ import { REDIS_CLIENT } from "../../database/redis.module";
 import { createIdentityUseCases } from "./identity.composition";
 import { IDENTITY_USE_CASES } from "./application/identity-use-cases";
 import { AuthController } from "./interface/auth.controller";
+import { AuthRateLimitGuard } from "./interface/guards/auth-rate-limit.guard";
 import { JwtAuthGuard } from "./interface/guards/jwt-auth.guard";
 import { RolesGuard } from "./interface/guards/roles.guard";
 
@@ -27,6 +28,7 @@ import { RolesGuard } from "./interface/guards/roles.guard";
     },
     JwtAuthGuard,
     RolesGuard,
+    AuthRateLimitGuard,
   ],
   exports: [IDENTITY_USE_CASES, JwtAuthGuard, RolesGuard, JwtModule],
 })

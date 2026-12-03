@@ -44,6 +44,7 @@ export const transactions = pgTable(
       .defaultNow(),
   },
   (table) => [
+    index("idx_transactions_order_id").on(table.orderId),
     index("idx_transactions_created_id").on(table.createdAt, table.id),
     index("idx_transactions_provider_tx").on(table.providerTxNumber),
   ],

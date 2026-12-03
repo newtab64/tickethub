@@ -179,13 +179,11 @@ Context `notification` chạy ba tiến trình độc lập (`pnpm --filter @tic
 | `USER_REGISTERED`                                                              | `identity`          | Email worker (email xác thực)                                      |
 | `ORGANIZER_APPROVED`, `ORGANIZER_REJECTED`, `EVENT_APPROVED`, `EVENT_REJECTED` | `moderation`        | Email worker (email thông báo)                                     |
 | `EVENT_CREATED`, `EVENT_SUBMITTED_FOR_APPROVAL`                                | `event`             | Chưa có tiến trình tiêu thụ                                        |
-| `ORDER_HOLD_CREATED`, `ORDER_HOLD_RELEASED`                                    | `booking`           | Chưa có tiến trình tiêu thụ                                        |
 | `ORDER_PAID`                                                                   | `payment`           | Chưa có tiến trình tiêu thụ                                        |
 | `REFUND_REQUESTED`                                                             | `refund`, `payment` | Tiến trình hoàn tiền (`start:refund-processor`)                    |
 | `PAYMENT_EXPIRED_REFUND_NOTICE`                                                | `payment`           | Email worker (email giải thích hoàn tiền)                          |
 | `PAYOUT_APPROVAL_RETRY`                                                        | `payout`            | Tiến trình quyết toán (`start:settlement-worker`)                  |
 | `REPORT_EXPORT_COMPLETED`                                                      | `operations`        | Tiến trình báo cáo (`start:report-worker`), gửi email khi được bật |
-| `EVENT_SUSPENDED`, `EVENT_RESUMED`                                             | `moderation`        | Chưa có tiến trình tiêu thụ                                        |
 
 #### Tiến trình hoàn tiền VNPay
 
@@ -203,6 +201,8 @@ Kết quả gọi được phân loại như sau:
 | Mã từ chối rõ ràng (`02`, `03`, `91`, `93`, `95`, `97`)     | `refunds` và outbox thành `FAILED`, cần xử lý thủ công                                                |
 | Lỗi kết nối trước khi yêu cầu tới VNPay                     | Trả về `PENDING`, thử lại với khoảng lùi tăng dần, hết 3 lần thử, khoản hoàn và outbox thành `FAILED` |
 | Mã `94`, `99`, timeout, sai chữ ký, phản hồi không đọc được | Giữ `PROCESSING`, ghi chú lỗi, không bao giờ tự gửi lại; cần đối soát thủ công với VNPay              |
+
+Sự kiện bị bỏ dở ở `PROCESSING` quá 5 phút được đưa lại hàng đợi: nếu bản ghi `refunds` đã `PROCESSING` thì chỉ tra cứu QueryDR, không gửi lại lệnh hoàn.
 
 Thời điểm giao dịch gốc (`vnp_TransactionDate`) lấy từ `vnp_CreateDate` lưu trong `transactions.raw_callback` khi tạo URL thanh toán; thiếu thì dùng `created_at` của giao dịch. Cách xử lý này chưa được kiểm chứng với môi trường sandbox thật của VNPay, chỉ được kiểm thử với máy chủ HTTP giả cục bộ.
 
@@ -344,7 +344,7 @@ sequenceDiagram
 
     alt Không đủ ghế hoặc tranh chấp không thể giải quyết
         API->>DB: ROLLBACK
-        API-->>Web: Báo lỗi INSUFFICIENT_TICKET_CAPACITY hoặc SEAT_ALREADY_HELD
+        API-->>Web: Báo lỗi INSUFFICIENT_TICKET_CAPACITY
     else Cập nhật đủ số ghế
         API->>DB: INSERT INTO orders (status = 'PENDING', expires_at = now() + 5 phút)
         API->>DB: INSERT INTO order_items (đính kèm seat_id đã tự động phân bổ)

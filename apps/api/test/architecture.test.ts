@@ -37,6 +37,7 @@ const INTERFACE_MAY_USE_DATABASE_AND_CONFIG = new Set([
   "identity/interface/guards/jwt-auth.guard.ts",
   // Guard lay client Redis qua token DI de gioi han tan suat
   "search/interface/search-rate-limit.guard.ts",
+  "identity/interface/guards/auth-rate-limit.guard.ts",
 ]);
 
 function walk(dir: string): string[] {

@@ -11,8 +11,6 @@ import {
   HOLD_DURATION_MS,
   HOLD_DURATION_SECONDS,
   assertEventOnSale,
-  assertExplicitSeatsMatch,
-  assertNoDuplicateSeats,
   assertReleasable,
   assertStandingAvailable,
   assertTicketTypesExist,
@@ -79,13 +77,7 @@ export class BookingCommands {
     assertTicketTypesExist(dto.items, types);
     assertTicketTypesOnSale(dto.items, types, new Date());
 
-    const { explicitSeated, autoSeated, standing } = classifyItems(
-      dto.items,
-      types,
-    );
-    const explicitSeatIds = explicitSeated.map((i) => i.seatId!);
-    assertNoDuplicateSeats(explicitSeatIds);
-    const sortedExplicitSeatIds = [...explicitSeatIds].sort();
+    const { autoSeated, standing } = classifyItems(dto.items, types);
 
     const result = await this.unitOfWork.run(async (tx) => {
       const now = new Date();
@@ -101,18 +93,6 @@ export class BookingCommands {
       const expiresAt = new Date(now.getTime() + HOLD_DURATION_MS);
       const draft = new HoldDraft();
 
-      if (sortedExplicitSeatIds.length > 0) {
-        await this.holdExplicitSeats(
-          tx,
-          dto.eventId,
-          explicitSeated,
-          sortedExplicitSeatIds,
-          types,
-          draft,
-          now,
-          expiresAt,
-        );
-      }
       const sortedAutoSeated = [...autoSeated].sort((a, b) =>
         a.ticketTypeId.localeCompare(b.ticketTypeId),
       );
@@ -148,16 +128,6 @@ export class BookingCommands {
       await tx.insertOrderItems(order.id, draft.lines);
 
       const allocatedSeats = sortAllocatedSeats(draft.allocated);
-      await tx.enqueueOutbox("ORDER_HOLD_CREATED", {
-        orderId: order.id,
-        orderCode: order.orderCode,
-        userId,
-        eventId: dto.eventId,
-        heldSeats: draft.heldSeatIds,
-        allocatedSeats,
-        totalAmount: draft.totalAmount,
-        expiresAt: expiresAt.toISOString(),
-      });
 
       return {
         orderId: order.id,
@@ -204,11 +174,6 @@ export class BookingCommands {
         }
       }
 
-      await tx.enqueueOutbox("ORDER_HOLD_RELEASED", {
-        orderId,
-        userId,
-        releasedAt: new Date().toISOString(),
-      });
       return { message: "Đã giải phóng ghế thành công" };
     });
 
@@ -259,41 +224,6 @@ export class BookingCommands {
       tx.pruneStaleUnpaidHolds(olderThan),
     );
     return { prunedOrdersCount };
-  }
-
-  // Ghe chi dinh: tuong thich nguoc, frontend khong duoc gui seatId.
-  private async holdExplicitSeats(
-    tx: BookingTransaction,
-    eventId: string,
-    items: HoldItem[],
-    sortedSeatIds: string[],
-    types: Map<string, BookingTicketType>,
-    draft: HoldDraft,
-    now: Date,
-    expiresAt: Date,
-  ) {
-    const locked = await tx.lockSeatsById(eventId, sortedSeatIds);
-    if (locked.length < sortedSeatIds.length)
-      throw bookingErrors.seatNotFound();
-
-    assertExplicitSeatsMatch(
-      items,
-      new Map(locked.map((s) => [s.id, s.ticketTypeId])),
-    );
-
-    const updated = await tx.holdAvailableSeats(
-      eventId,
-      sortedSeatIds,
-      now,
-      expiresAt,
-    );
-    if (updated.length < sortedSeatIds.length) {
-      throw bookingErrors.seatAlreadyHeld();
-    }
-
-    for (const seat of locked) {
-      draft.addSeat(seat, Number(types.get(seat.ticketTypeId)!.price));
-    }
   }
 
   /**

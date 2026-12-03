@@ -40,7 +40,8 @@ export interface TokenService {
 
 export interface RefreshTokenStore {
   isRevoked(jti: string): Promise<boolean>;
-  revoke(jti: string, ttlSeconds: number): Promise<void>;
+  /** false neu token da bi thu hoi truoc do. */
+  revoke(jti: string, ttlSeconds: number): Promise<boolean>;
 }
 
 export const ACCESS_TOKEN_TTL_SECONDS = 900;

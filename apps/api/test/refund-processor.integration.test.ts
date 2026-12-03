@@ -326,6 +326,41 @@ if (!isSafeTestDb) {
     server.behavior.responseCode = "00";
   });
 
+  test("an event abandoned before sending is picked up again and refunded", async () => {
+    server.requests.length = 0;
+    server.behavior.responseCode = "00";
+    const f = await createPendingRefund({});
+    await db
+      .update(outbox)
+      .set({ status: OutboxStatus.PROCESSING, updatedAt: new Date(0) })
+      .where(eq(outbox.id, f.eventId));
+
+    await processor(server.url, new ScopedStore(new Set([f.eventId]))).run();
+
+    assert.equal(server.requests.length, 1);
+    assert.equal((await state(f)).refund.status, RefundStatus.COMPLETED);
+  });
+
+  test("an event abandoned after sending is only verified, never resent", async () => {
+    server.requests.length = 0;
+    const f = await createPendingRefund({});
+    await db
+      .update(refunds)
+      .set({ status: RefundStatus.PROCESSING })
+      .where(eq(refunds.id, f.refundId));
+    await db
+      .update(outbox)
+      .set({ status: OutboxStatus.PROCESSING, updatedAt: new Date(0) })
+      .where(eq(outbox.id, f.eventId));
+
+    await processor(server.url, new ScopedStore(new Set([f.eventId]))).run();
+
+    assert.equal(server.requests.length, 0);
+    const s = await state(f);
+    assert.equal(s.refund.status, RefundStatus.PROCESSING);
+    assert.match(s.event.errorMessage ?? "", /manual reconciliation/i);
+  });
+
   test("a forged response (bad signature) is treated as uncertain, not as success", async () => {
     server.requests.length = 0;
     server.behavior.badSignature = true;

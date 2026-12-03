@@ -146,13 +146,6 @@ export class EventModerationService {
         meta,
       });
 
-      await tx.enqueueOutbox("EVENT_SUSPENDED", {
-        eventId,
-        reason: dto.reason,
-        ...cascade,
-        suspendedAt: now.toISOString(),
-      });
-
       return {
         eventId: updated.id,
         status: updated.status,
@@ -202,12 +195,6 @@ export class EventModerationService {
           resumedAt: now.toISOString(),
         },
         meta,
-      });
-
-      await tx.enqueueOutbox("EVENT_RESUMED", {
-        eventId,
-        reason: dto.reason ?? null,
-        resumedAt: now.toISOString(),
       });
 
       return {

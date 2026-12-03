@@ -1,3 +1,4 @@
+import { expiredQrToken } from "./helpers/qr-token";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { Ed25519QrTokenService } from "../src/contexts/ticketing/infrastructure/ed25519-qr-token.service";
@@ -52,7 +53,7 @@ describe("Ed25519Service Cryptographic Tests", () => {
   });
 
   it("accepts token within 35 seconds window (clock skew tolerance)", () => {
-    const token = service.createTokenForTesting({
+    const token = expiredQrToken(service, {
       sub: "ticket-1",
       eventId: "event-1",
       orderId: "order-1",
@@ -64,7 +65,7 @@ describe("Ed25519Service Cryptographic Tests", () => {
   });
 
   it("rejects token expired beyond 35 seconds", () => {
-    const token = service.createTokenForTesting({
+    const token = expiredQrToken(service, {
       sub: "ticket-1",
       eventId: "event-1",
       orderId: "order-1",

@@ -10,13 +10,12 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import { OrderStatus, OutboxStatus, SeatStatus } from "@tickethub/shared";
+import { OrderStatus, SeatStatus } from "@tickethub/shared";
 import { db } from "../../../database/db";
 import {
   events,
   orderItems,
   orders,
-  outbox,
   refunds,
   seats,
   tickets,
@@ -26,7 +25,6 @@ import {
 import type {
   CandidateSeat,
   ExpirySweepResult,
-  LockedExplicitSeat,
   NewPendingOrder,
   OrderItemDraft,
   StandingInventory,
@@ -90,43 +88,6 @@ class DrizzleBookingTransaction implements BookingTransaction {
       )
       .limit(1);
     return existing ?? null;
-  }
-
-  lockSeatsById(
-    eventId: string,
-    sortedIds: string[],
-  ): Promise<LockedExplicitSeat[]> {
-    return this.tx
-      .select({ ...candidateColumns, status: seats.status })
-      .from(seats)
-      .where(and(inArray(seats.id, sortedIds), eq(seats.eventId, eventId)))
-      .orderBy(asc(seats.id))
-      .for("update");
-  }
-
-  async holdAvailableSeats(
-    eventId: string,
-    ids: string[],
-    now: Date,
-    expiresAt: Date,
-  ) {
-    const updated = await this.tx
-      .update(seats)
-      .set({
-        status: SeatStatus.HELD,
-        holdExpiresAt: expiresAt,
-        version: sql`${seats.version} + 1`,
-        updatedAt: now,
-      })
-      .where(
-        and(
-          inArray(seats.id, ids),
-          eq(seats.eventId, eventId),
-          isTakeable(now),
-        ),
-      )
-      .returning({ id: seats.id });
-    return updated.map((s) => s.id);
   }
 
   listAvailableSeats(
@@ -255,12 +216,6 @@ class DrizzleBookingTransaction implements BookingTransaction {
         subtotal: i.subtotal,
       })),
     );
-  }
-
-  async enqueueOutbox(eventType: string, payload: Record<string, unknown>) {
-    await this.tx
-      .insert(outbox)
-      .values({ eventType, payload, status: OutboxStatus.PENDING });
   }
 
   async cancelPendingOrder(orderId: string, userId: string) {

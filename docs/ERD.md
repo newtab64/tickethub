@@ -841,7 +841,7 @@ WHERE id = ANY($3::uuid[])
 RETURNING id;
 
 -- 4. Kiểm tra số dòng được cập nhật:
--- Nếu số dòng trả về < số ghế yêu cầu: hủy transaction (ROLLBACK) và báo lỗi SEAT_ALREADY_HELD hoặc INSUFFICIENT_TICKET_CAPACITY. Việc chọn ghế tự động dùng FOR UPDATE SKIP LOCKED nên không có vòng lặp thử lại giới hạn số lần.
+-- Nếu số dòng trả về < số ghế yêu cầu: hủy transaction (ROLLBACK) và báo lỗi INSUFFICIENT_TICKET_CAPACITY. Việc chọn ghế tự động dùng FOR UPDATE SKIP LOCKED nên không có vòng lặp thử lại giới hạn số lần.
 -- Nếu số dòng trả về = số ghế yêu cầu: tạo đơn hàng PENDING và hoàn tất transaction (COMMIT).
 ```
 

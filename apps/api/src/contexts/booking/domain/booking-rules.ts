@@ -63,48 +63,23 @@ export function assertTicketTypesOnSale(
 }
 
 export interface ClassifiedItems {
-  explicitSeated: HoldItem[];
   autoSeated: HoldItem[];
   standing: HoldItem[];
 }
 
-/**
- * Phan loai: ghe chi dinh (tuong thich nguoc, backend giu), tu dong phan bo
- * (chuan nghiep vu) va khu dung khong so ghe.
- */
+/** Phan loai: ghe duoc tu dong phan bo va khu dung khong so ghe. */
 export function classifyItems(
   items: HoldItem[],
   types: Map<string, BookingTicketType>,
 ): ClassifiedItems {
   return {
-    explicitSeated: items.filter((i) => Boolean(i.seatId)),
     autoSeated: items.filter(
-      (i) => !i.seatId && types.get(i.ticketTypeId)?.isSeated === true,
+      (i) => types.get(i.ticketTypeId)?.isSeated === true,
     ),
     standing: items.filter(
-      (i) => !i.seatId && types.get(i.ticketTypeId)?.isSeated === false,
+      (i) => types.get(i.ticketTypeId)?.isSeated === false,
     ),
   };
-}
-
-export function assertNoDuplicateSeats(seatIds: string[]): void {
-  if (new Set(seatIds).size !== seatIds.length) {
-    throw bookingErrors.duplicateSeats();
-  }
-}
-
-export function assertExplicitSeatsMatch(
-  items: HoldItem[],
-  seatTypeById: Map<string, string>,
-): void {
-  for (const item of items) {
-    if (
-      quantityOf(item) !== 1 ||
-      seatTypeById.get(item.seatId!) !== item.ticketTypeId
-    ) {
-      throw bookingErrors.seatTicketTypeMismatch();
-    }
-  }
 }
 
 export function assertStandingAvailable(
