@@ -1,6 +1,5 @@
 import { z } from "zod";
 export const HoldSeatItemSchema = z.object({
-  seatId: z.string().uuid().optional(),
   ticketTypeId: z.string().uuid(),
   quantity: z.number().int().min(1).max(6).default(1),
 });

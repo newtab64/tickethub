@@ -224,18 +224,7 @@ describe("W03-BE1: Atomic Seat Hold (UC04) Verification", () => {
     it("Giữ chỗ thành công 2 ghế ngồi trên sự kiện thường -> Trạng thái đơn PENDING 5 phút", async () => {
       const result = await bookingService.holdSeats(testBuyer1Id, {
         eventId: regularEventId,
-        items: [
-          {
-            ticketTypeId: seatedTicketTypeId,
-            seatId: testSeat1Id,
-            quantity: 1,
-          },
-          {
-            ticketTypeId: seatedTicketTypeId,
-            seatId: testSeat2Id,
-            quantity: 1,
-          },
-        ],
+        items: [{ ticketTypeId: seatedTicketTypeId, quantity: 2 }],
       });
 
       assert.ok(result.orderId);
@@ -254,7 +243,7 @@ describe("W03-BE1: Atomic Seat Hold (UC04) Verification", () => {
       assert.equal(seatRow?.holdOrderId, result.orderId);
     });
 
-    it("Kiểm soát tranh chấp đồng thời: 2 người giữ cùng 1 ghế -> Đúng 1 người thành công, 1 người nhận SEAT_ALREADY_HELD", async () => {
+    it("Kiểm soát tranh chấp đồng thời: 2 người giành ghế cuối cùng -> Đúng 1 người thành công, 1 người nhận INSUFFICIENT_TICKET_CAPACITY", async () => {
       // testSeat3Id chưa ai giữ (seat 1, 2 đã thuộc đơn của Người mua 1)
       const seatBefore = await db.query.seats.findFirst({
         where: eq(seats.id, testSeat3Id),
@@ -269,27 +258,15 @@ describe("W03-BE1: Atomic Seat Hold (UC04) Verification", () => {
         "Ghế phải AVAILABLE trước khi tranh chấp",
       );
 
-      // Hai người cùng giữ ĐÚNG ghế seat 3 (đã sửa: trước đây dùng nhầm seat 1)
+      // Chi con ghe seat 3, hai nguoi cung mua 1 ve
       const [res1, res2] = await Promise.allSettled([
         bookingService.holdSeats(testBuyer2Id, {
           eventId: regularEventId,
-          items: [
-            {
-              ticketTypeId: seatedTicketTypeId,
-              seatId: testSeat3Id,
-              quantity: 1,
-            },
-          ],
+          items: [{ ticketTypeId: seatedTicketTypeId, quantity: 1 }],
         }),
         bookingService.holdSeats(testBuyer3Id, {
           eventId: regularEventId,
-          items: [
-            {
-              ticketTypeId: seatedTicketTypeId,
-              seatId: testSeat3Id,
-              quantity: 1,
-            },
-          ],
+          items: [{ ticketTypeId: seatedTicketTypeId, quantity: 1 }],
         }),
       ]);
 
@@ -305,7 +282,10 @@ describe("W03-BE1: Atomic Seat Hold (UC04) Verification", () => {
       );
       assert.equal(fulfilled.length, 1, "Đúng 1 yêu cầu phải thành công");
       assert.equal(rejected.length, 1, "Đúng 1 yêu cầu phải bị xung đột");
-      assert.equal(errorCodeOf(rejected[0]!.reason), "SEAT_ALREADY_HELD");
+      assert.equal(
+        errorCodeOf(rejected[0]!.reason),
+        "INSUFFICIENT_TICKET_CAPACITY",
+      );
 
       // Ghế phải thuộc về đúng đơn của người thắng
       const seatAfter = await db.query.seats.findFirst({
@@ -390,13 +370,7 @@ describe("W03-BE1: Atomic Seat Hold (UC04) Verification", () => {
       // 1. Tạo đơn giữ testSeat1Id
       const holdRes = await bookingService.holdSeats(testBuyer4Id, {
         eventId: regularEventId,
-        items: [
-          {
-            ticketTypeId: seatedTicketTypeId,
-            seatId: testSeat1Id,
-            quantity: 1,
-          },
-        ],
+        items: [{ ticketTypeId: seatedTicketTypeId, quantity: 1 }],
       });
 
       // 2. Ép đơn hàng và ghế về quá khứ (hết hạn giữ chỗ)

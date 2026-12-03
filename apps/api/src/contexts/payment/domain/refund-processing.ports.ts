@@ -26,6 +26,8 @@ export interface RefundOrderContext {
  */
 export interface RefundProcessingStore {
   findPending(limit: number, now: Date): Promise<RefundOutboxEvent[]>;
+  /** Tra ve hang doi su kien bi bo do o PROCESSING; da gui roi thi chi xac minh. */
+  requeueStale(now: Date): Promise<void>;
   /** PENDING -> PROCESSING; false neu tien trinh khac da nhan. */
   claim(eventId: string, now: Date): Promise<boolean>;
   loadContext(

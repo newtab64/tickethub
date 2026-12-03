@@ -17,6 +17,7 @@ import {
   type IdentityUseCases,
 } from "../application/identity-use-cases";
 import { mapIdentityErrors } from "./identity-http";
+import { AuthRateLimitGuard } from "./guards/auth-rate-limit.guard";
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
 import {
   CurrentUser,
@@ -35,6 +36,7 @@ export class AuthController {
   ) {}
 
   @Post("check-identifier")
+  @UseGuards(AuthRateLimitGuard)
   @HttpCode(HttpStatus.OK)
   async checkIdentifier(@Body() body: Record<string, unknown>) {
     const raw =
@@ -54,6 +56,7 @@ export class AuthController {
   }
 
   @Post("register")
+  @UseGuards(AuthRateLimitGuard)
   @HttpCode(HttpStatus.CREATED)
   async register(@Body() body: unknown) {
     const parseResult = RegisterRequestSchema.safeParse(body);
@@ -108,6 +111,7 @@ export class AuthController {
   }
 
   @Post("login")
+  @UseGuards(AuthRateLimitGuard)
   @HttpCode(HttpStatus.OK)
   async login(
     @Body() body: unknown,

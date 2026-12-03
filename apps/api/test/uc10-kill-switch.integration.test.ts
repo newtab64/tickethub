@@ -676,22 +676,15 @@ describe("UC10: Emergency Kill Switch & Immutable Audit Log E2E Integration Suit
     assert.equal(changes.releasedHeldStandingCount, 5);
     assert.equal(changes.totalReleasedHoldsCount, 7);
 
-    // 10. Verify Outbox event created
-    const allOutboxSuspended = await db
+    // 10. Khong ghi outbox khong ai doc: audit log da luu du
+    const suspended = await db
       .select()
       .from(outbox)
       .where(eq(outbox.eventType, "EVENT_SUSPENDED"));
-    const dbOutbox = allOutboxSuspended.find(
-      (o) => (o.payload as Record<string, unknown>).eventId === event1Id,
-    );
-    assert.ok(dbOutbox, "Outbox event must exist");
-    createdOutboxIds.push(dbOutbox!.id);
-    assert.equal(dbOutbox!.eventType, "EVENT_SUSPENDED");
-    const outboxPayload = dbOutbox!.payload as Record<string, unknown>;
-    assert.equal(outboxPayload.eventId, event1Id);
-    assert.equal(
-      outboxPayload.reason,
-      "Phat hien hanh vi gian lan ban ve cho den",
+    assert.ok(
+      !suspended.some(
+        (o) => (o.payload as Record<string, unknown>).eventId === event1Id,
+      ),
     );
   });
 
@@ -840,17 +833,6 @@ describe("UC10: Emergency Kill Switch & Immutable Audit Log E2E Integration Suit
     assert.equal(dbEvt!.status, EventStatus.PUBLISHED);
     assert.equal(dbEvt!.rejectionReason, null);
     assert.equal(dbEvt!.version, 3);
-
-    // Verify outbox for resumption
-    const allOutboxResumed = await db
-      .select()
-      .from(outbox)
-      .where(eq(outbox.eventType, "EVENT_RESUMED"));
-    const resumeOutbox = allOutboxResumed.find(
-      (o) => (o.payload as Record<string, unknown>).eventId === event1Id,
-    );
-    assert.ok(resumeOutbox, "Outbox EVENT_RESUMED event must exist");
-    createdOutboxIds.push(resumeOutbox!.id);
 
     // 2. Resume on already ended event -> 400 EVENT_ALREADY_ENDED
     await assert.rejects(

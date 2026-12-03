@@ -50,30 +50,6 @@ export const bookingErrors = {
       "MAX_PER_ORDER_EXCEEDED",
       `Hạng vé này cho mua tối đa ${limit} vé mỗi đơn`,
     ),
-  duplicateSeats: () =>
-    err(
-      "BAD_REQUEST",
-      "DUPLICATE_SEATS",
-      "Danh sách ghế yêu cầu chứa vị trí trùng lặp",
-    ),
-  seatNotFound: () =>
-    err(
-      "NOT_FOUND",
-      "SEAT_NOT_FOUND",
-      "Một số ghế yêu cầu không tồn tại trong sự kiện",
-    ),
-  seatTicketTypeMismatch: () =>
-    err(
-      "BAD_REQUEST",
-      "SEAT_TICKET_TYPE_MISMATCH",
-      "Ghế không thuộc hạng vé đã chọn hoặc số lượng không hợp lệ",
-    ),
-  seatAlreadyHeld: () =>
-    err(
-      "CONFLICT",
-      "SEAT_ALREADY_HELD",
-      "Một hoặc nhiều ghế đã được người khác giữ chỗ hoặc đã bán",
-    ),
   insufficientSeats: () =>
     err(
       "CONFLICT",

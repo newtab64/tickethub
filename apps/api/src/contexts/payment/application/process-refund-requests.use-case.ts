@@ -67,6 +67,7 @@ export class ProcessRefundRequestsUseCase {
       uncertain: 0,
       failed: 0,
     };
+    await this.store.requeueStale(new Date());
     const events = await this.store.findPending(limit, new Date());
     result.found = events.length;
     if (events.length === 0) return result;

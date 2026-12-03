@@ -1,3 +1,4 @@
+import { expiredQrToken } from "./helpers/qr-token";
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -652,7 +653,7 @@ describe("UC08: Dynamic Rolling QR & Gate Check-in E2E Integration Suite", () =>
     );
 
     // 3. Expired token: issued 36 seconds ago (exceeding 35s clock-skew tolerance)
-    const expiredToken = ed25519Service.createTokenForTesting({
+    const expiredToken = expiredQrToken(ed25519Service, {
       sub: ticketScenario2Id,
       eventId: eventAId,
       orderId: createdOrderIds[0]!,
@@ -674,7 +675,7 @@ describe("UC08: Dynamic Rolling QR & Gate Check-in E2E Integration Suite", () =>
     );
 
     // 4. Token within tolerance window (issued 20 seconds ago) succeeds
-    const validToleranceToken = ed25519Service.createTokenForTesting({
+    const validToleranceToken = expiredQrToken(ed25519Service, {
       sub: ticketScenario2Id,
       eventId: eventAId,
       orderId: createdOrderIds[0]!,

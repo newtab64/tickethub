@@ -27,167 +27,17 @@ import {
   canRestoreStanding,
   planLateRefund,
 } from "../domain/late-payment-rules";
-import { PaymentDomainError, paymentErrors } from "../domain/payment.errors";
 import { buildCallbackEvidence, generateTicketCode } from "../domain/ipn-rules";
 import type {
   PaymentOrder,
   PaymentTransaction,
-  PendingVnpayTransaction,
-  SettlementImpact,
   SettlementItem,
   VnpayParams,
 } from "../domain/payment.models";
-import type {
-  CheckoutTransaction,
-  CheckoutUnitOfWork,
-  IpnTransaction,
-  IpnUnitOfWork,
-  PaymentQueryPort,
-} from "../domain/payment.ports";
+import type { IpnTransaction, IpnUnitOfWork } from "../domain/payment.ports";
+import { toOrder, toTransaction } from "./payment-row";
 
 type DbTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
-
-function toOrder(row: typeof orders.$inferSelect): PaymentOrder {
-  return {
-    id: row.id,
-    orderCode: row.orderCode,
-    userId: row.userId,
-    eventId: row.eventId,
-    status: row.status,
-    finalAmount: row.finalAmount,
-    expiresAt: row.expiresAt,
-  };
-}
-
-function toTransaction(
-  row: typeof transactions.$inferSelect,
-): PaymentTransaction {
-  return {
-    id: row.id,
-    orderId: row.orderId,
-    transactionRef: row.transactionRef,
-    status: row.status,
-    amount: row.amount,
-    provider: row.provider,
-  };
-}
-
-class DrizzleCheckoutTransaction implements CheckoutTransaction {
-  constructor(private readonly tx: DbTx) {}
-
-  async lockOwnedOrder(userId: string, orderId: string) {
-    const [order] = await this.tx
-      .select()
-      .from(orders)
-      .where(and(eq(orders.id, orderId), eq(orders.userId, userId)))
-      .limit(1)
-      .for("update");
-    if (!order) return null;
-    const [snapshot] = await this.tx
-      .select({
-        valid: sql<boolean>`coalesce(bool_and(
-        ${orderItems.quantity} > 0 AND ${orderItems.unitPrice} >= 0 AND
-        ${orderItems.unitPrice} * ${orderItems.quantity} = ${orderItems.subtotal}
-      ), false) AND coalesce(sum(${orderItems.subtotal}), 0) = ${order.totalAmount}::numeric
-        AND ${order.totalAmount}::numeric - ${order.discountAmount}::numeric = ${order.finalAmount}::numeric
-        AND ${order.discountAmount}::numeric >= 0`,
-      })
-      .from(orderItems)
-      .where(eq(orderItems.orderId, order.id));
-    if (
-      !snapshot?.valid ||
-      (Number(order.discountAmount) > 0 && !order.voucherCode?.trim())
-    )
-      throw paymentErrors.amountMismatch();
-    return toOrder(order);
-  }
-
-  async claimIdempotencyKey(key: string, orderId: string) {
-    await this.tx.execute(
-      sql`select pg_advisory_xact_lock(hashtextextended(${key}, 0))`,
-    );
-    const [claimed] = await this.tx
-      .select({ orderId: transactions.orderId })
-      .from(transactions)
-      .where(eq(transactions.idempotencyKey, key))
-      .limit(1);
-    if (claimed && claimed.orderId !== orderId)
-      throw new PaymentDomainError(
-        "CONFLICT",
-        "Idempotency key belongs to another order",
-      );
-  }
-
-  async lockVnpayTransaction(
-    orderId: string,
-  ): Promise<PendingVnpayTransaction | null> {
-    const [row] = await this.tx
-      .select({
-        id: transactions.id,
-        transactionRef: transactions.transactionRef,
-        status: transactions.status,
-        amount: transactions.amount,
-        paymentUrl: sql<
-          string | null
-        >`${transactions.rawCallback}->>'checkoutUrl'`,
-      })
-      .from(transactions)
-      .where(
-        and(
-          eq(transactions.orderId, orderId),
-          eq(transactions.provider, PaymentProvider.VNPAY),
-        ),
-      )
-      .limit(1)
-      .for("update");
-    return row ?? null;
-  }
-
-  async insertPendingTransaction(input: {
-    orderId: string;
-    transactionRef: string;
-    amount: string;
-    idempotencyKey: string;
-    createDate: string;
-    paymentUrl: string;
-  }) {
-    await this.tx.insert(transactions).values({
-      rawCallback: {
-        vnp_CreateDate: input.createDate,
-        checkoutUrl: input.paymentUrl,
-      },
-      orderId: input.orderId,
-      provider: PaymentProvider.VNPAY,
-      transactionRef: input.transactionRef,
-      amount: input.amount,
-      status: TransactionStatus.PENDING,
-      idempotencyKey: input.idempotencyKey,
-    });
-  }
-
-  async updatePendingTransactionCheckout(input: {
-    transactionId: string;
-    createDate: string;
-    paymentUrl: string;
-  }) {
-    await this.tx
-      .update(transactions)
-      .set({
-        rawCallback: {
-          vnp_CreateDate: input.createDate,
-          checkoutUrl: input.paymentUrl,
-        },
-        updatedAt: new Date(),
-      })
-      .where(eq(transactions.id, input.transactionId));
-  }
-}
-
-export class DrizzleCheckoutUnitOfWork implements CheckoutUnitOfWork {
-  run<T>(work: (tx: CheckoutTransaction) => Promise<T>): Promise<T> {
-    return db.transaction((tx) => work(new DrizzleCheckoutTransaction(tx)));
-  }
-}
 
 class DrizzleIpnTransaction implements IpnTransaction {
   constructor(private readonly tx: DbTx) {}
@@ -476,6 +326,7 @@ class DrizzleIpnTransaction implements IpnTransaction {
         .select({
           ticketTypeId: orderItems.ticketTypeId,
           seatId: orderItems.seatId,
+          quantity: orderItems.quantity,
         })
         .from(orderItems)
         .where(eq(orderItems.orderId, order.id));
@@ -485,7 +336,7 @@ class DrizzleIpnTransaction implements IpnTransaction {
         if (item.seatId === null) {
           standingByType.set(
             item.ticketTypeId,
-            (standingByType.get(item.ticketTypeId) ?? 0) + 1,
+            (standingByType.get(item.ticketTypeId) ?? 0) + item.quantity,
           );
         }
       }
@@ -667,87 +518,5 @@ class DrizzleIpnTransaction implements IpnTransaction {
 export class DrizzleIpnUnitOfWork implements IpnUnitOfWork {
   run<T>(work: (tx: IpnTransaction) => Promise<T>): Promise<T> {
     return db.transaction((tx) => work(new DrizzleIpnTransaction(tx)));
-  }
-}
-
-export class DrizzlePaymentQuery implements PaymentQueryPort {
-  async findVnpayTransactionByRef(transactionRef: string) {
-    const row = await db.query.transactions.findFirst({
-      where: and(
-        eq(transactions.transactionRef, transactionRef),
-        eq(transactions.provider, PaymentProvider.VNPAY),
-      ),
-    });
-    return row ? toTransaction(row) : null;
-  }
-
-  async findTransactionByRef(transactionRef: string) {
-    const [row] = await db
-      .select()
-      .from(transactions)
-      .where(eq(transactions.transactionRef, transactionRef))
-      .limit(1);
-    return row ? toTransaction(row) : null;
-  }
-
-  async findOwnedPayment(
-    userId: string,
-    filter: { orderId: string } | { transactionRef: string },
-  ) {
-    const [found, duplicate] = await db
-      .select({
-        orderId: orders.id,
-        orderCode: orders.orderCode,
-        orderStatus: orders.status,
-        transactionStatus: transactions.status,
-        transactionRef: transactions.transactionRef,
-        createDate: sql<
-          string | null
-        >`${transactions.rawCallback}->>'vnp_CreateDate'`,
-      })
-      .from(transactions)
-      .innerJoin(orders, eq(orders.id, transactions.orderId))
-      .where(
-        and(
-          eq(orders.userId, userId),
-          eq(transactions.provider, PaymentProvider.VNPAY),
-          "orderId" in filter
-            ? eq(orders.id, filter.orderId)
-            : eq(transactions.transactionRef, filter.transactionRef),
-        ),
-      )
-      .limit(2);
-    return duplicate ? null : (found ?? null);
-  }
-
-  async findOrder(orderId: string) {
-    const [row] = await db
-      .select()
-      .from(orders)
-      .where(eq(orders.id, orderId))
-      .limit(1);
-    return row ? toOrder(row) : null;
-  }
-
-  async findSettlementImpact(
-    orderId: string,
-  ): Promise<SettlementImpact | null> {
-    const [order] = await db
-      .select({ eventId: orders.eventId })
-      .from(orders)
-      .where(eq(orders.id, orderId))
-      .limit(1);
-    if (!order) return null;
-
-    const rows = await db
-      .select({ seatId: orderItems.seatId })
-      .from(orderItems)
-      .where(eq(orderItems.orderId, orderId));
-    return {
-      eventId: order.eventId,
-      seatIds: rows
-        .map((r) => r.seatId)
-        .filter((id): id is string => id !== null && id !== undefined),
-    };
   }
 }

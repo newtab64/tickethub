@@ -7,8 +7,6 @@ import {
 } from "../src/contexts/booking/domain/seat-allocation";
 import {
   assertEventOnSale,
-  assertExplicitSeatsMatch,
-  assertNoDuplicateSeats,
   assertReleasable,
   assertStandingAvailable,
   assertWithinTicketLimit,
@@ -120,42 +118,20 @@ describe("booking rules", () => {
     );
   });
 
-  it("classifies items into explicit, auto-seated and standing", () => {
+  it("classifies items into auto-seated and standing", () => {
     const types = new Map([
       ["seated", { id: "seated", price: "1", isSeated: true }],
       ["ga", { id: "ga", price: "1", isSeated: false }],
     ]);
     const out = classifyItems(
       [
-        { ticketTypeId: "seated", seatId: "s1" },
         { ticketTypeId: "seated", quantity: 2 },
         { ticketTypeId: "ga", quantity: 3 },
       ] as never,
-      types,
+      types as never,
     );
-    assert.equal(out.explicitSeated.length, 1);
     assert.equal(out.autoSeated.length, 1);
     assert.equal(out.standing.length, 1);
-  });
-
-  it("rejects duplicate seats and seat/ticket type mismatches", () => {
-    assert.equal(
-      codeOf(() => assertNoDuplicateSeats(["a", "a"])),
-      "DUPLICATE_SEATS",
-    );
-    assert.equal(
-      codeOf(() => assertNoDuplicateSeats(["a", "b"])),
-      "NONE",
-    );
-    assert.equal(
-      codeOf(() =>
-        assertExplicitSeatsMatch(
-          [{ ticketTypeId: "t1", seatId: "s" }] as never,
-          new Map([["s", "t2"]]),
-        ),
-      ),
-      "SEAT_TICKET_TYPE_MISMATCH",
-    );
   });
 
   it("checks standing capacity using held and sold counters", () => {

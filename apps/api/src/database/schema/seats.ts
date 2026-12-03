@@ -47,6 +47,7 @@ export const seats = pgTable(
       table.seatNumber,
     ),
     index("idx_seats_event_status").on(table.eventId, table.status),
+    index("idx_seats_hold_order_id").on(table.holdOrderId),
     index("idx_seats_hold_expiry").on(table.status, table.holdExpiresAt),
   ],
 );

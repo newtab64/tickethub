@@ -4,6 +4,7 @@ import type { RefundableOrder, RefundableTicket } from "./refund-rules";
 export interface RefundEventInfo {
   refundPolicyType: string | null;
   startTime: Date;
+  status: string;
 }
 
 export interface StoredIdempotentRefund {

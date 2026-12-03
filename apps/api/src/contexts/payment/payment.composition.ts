@@ -15,11 +15,9 @@ import type {
   PromotionIpnSettler,
   SettlementNotifier,
 } from "./domain/payment.ports";
-import {
-  DrizzleCheckoutUnitOfWork,
-  DrizzleIpnUnitOfWork,
-  DrizzlePaymentQuery,
-} from "./infrastructure/drizzle-payment.repository";
+import { DrizzleCheckoutUnitOfWork } from "./infrastructure/drizzle-checkout.unit-of-work";
+import { DrizzleIpnUnitOfWork } from "./infrastructure/drizzle-ipn.unit-of-work";
+import { DrizzlePaymentQuery } from "./infrastructure/drizzle-payment.query";
 import { EventSettlementNotifier } from "./infrastructure/event-settlement.notifier";
 import { VnpayGateway } from "./infrastructure/vnpay.gateway";
 

@@ -180,7 +180,8 @@ export class RefreshSessionUseCase {
       const ttl = payload.exp
         ? Math.max(1, payload.exp - Math.floor(Date.now() / 1000))
         : REFRESH_TOKEN_TTL_SECONDS;
-      await this.refreshStore.revoke(payload.jti, ttl);
+      if (!(await this.refreshStore.revoke(payload.jti, ttl)))
+        throw identityErrors.invalidRefreshToken();
     }
 
     return {

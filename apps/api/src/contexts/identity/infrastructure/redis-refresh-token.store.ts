@@ -12,13 +12,15 @@ export class RedisRefreshTokenStore implements RefreshTokenStore {
     return value !== null;
   }
 
-  async revoke(jti: string, ttlSeconds: number): Promise<void> {
-    if (!this.redis || !jti || ttlSeconds <= 0) return;
-    await this.redis.set(
+  async revoke(jti: string, ttlSeconds: number): Promise<boolean> {
+    if (!this.redis || !jti || ttlSeconds <= 0) return true;
+    const written = await this.redis.set(
       `${REVOKED_KEY_PREFIX}${jti}`,
       "1",
       "EX",
       Math.ceil(ttlSeconds),
+      "NX",
     );
+    return written === "OK";
   }
 }

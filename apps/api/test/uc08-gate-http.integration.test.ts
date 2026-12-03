@@ -1,3 +1,4 @@
+import { expiredQrToken } from "./helpers/qr-token";
 import "reflect-metadata";
 import { randomUUID } from "node:crypto";
 import { after, before, describe, it } from "node:test";
@@ -526,7 +527,7 @@ describe("UC08: Gate Check-in & Dynamic QR API (HTTP)", () => {
     });
     assert.equal(forgedRes.status, 400, forgedRes.text);
 
-    const expiredToken = qrSigner.createTokenForTesting({
+    const expiredToken = expiredQrToken(qrSigner, {
       sub: ticketSecurityId,
       eventId: eventAId,
       orderId: orderAId,

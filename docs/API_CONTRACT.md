@@ -29,12 +29,12 @@ Thất bại (`HTTP 4xx` hoặc `5xx`):
 {
   "success": false,
   "error": {
-    "code": "SEAT_ALREADY_HELD",
-    "message": "Một hoặc nhiều ghế bạn chọn đang được giữ trong phiên khác.",
+    "code": "INSUFFICIENT_TICKET_CAPACITY",
+    "message": "Số lượng ghế trống không còn đủ để giữ chỗ theo yêu cầu",
     "details": [
       {
-        "field": "seatIds",
-        "issue": "Ghế A-12 không khả dụng"
+        "field": "items",
+        "issue": "Không đủ ghế trống"
       }
     ]
   },
@@ -47,18 +47,18 @@ Thất bại (`HTTP 4xx` hoặc `5xx`):
 
 ### Mã lỗi nghiệp vụ
 
-| Mã lỗi                   | HTTP Status | Diễn giải                                                |
-| :----------------------- | :---------- | :------------------------------------------------------- |
-| `VALIDATION_ERROR`       | 400         | Dữ liệu đầu vào không hợp lệ                             |
-| `UNAUTHORIZED`           | 401         | Thiếu JWT token hoặc token hết hạn/không hợp lệ          |
-| `FORBIDDEN`              | 403         | Tài khoản không có quyền truy cập tài nguyên             |
-| `ACCOUNT_LOCKED`         | 403         | Tài khoản bị tạm khóa 15 phút do nhập sai mật khẩu 5 lần |
-| `ORGANIZER_NOT_VERIFIED` | 403         | Ban tổ chức chưa được quản trị viên duyệt hồ sơ          |
-| `NOT_FOUND`              | 404         | Tài nguyên không tồn tại                                 |
-| `SEAT_ALREADY_HELD`      | 409         | Ghế đã có người giữ hoặc đã bán                          |
-| `CONFLICT_VERSION`       | 409         | Xung đột phiên bản dữ liệu khi cập nhật đồng thời        |
-| `TOO_MANY_REQUESTS`      | 429         | Gửi yêu cầu vượt quá giới hạn tần suất cho phép          |
-| `INTERNAL_SERVER_ERROR`  | 500         | Lỗi xử lý nội bộ phía máy chủ                            |
+| Mã lỗi                         | HTTP Status | Diễn giải                                                |
+| :----------------------------- | :---------- | :------------------------------------------------------- |
+| `VALIDATION_ERROR`             | 400         | Dữ liệu đầu vào không hợp lệ                             |
+| `UNAUTHORIZED`                 | 401         | Thiếu JWT token hoặc token hết hạn/không hợp lệ          |
+| `FORBIDDEN`                    | 403         | Tài khoản không có quyền truy cập tài nguyên             |
+| `ACCOUNT_LOCKED`               | 403         | Tài khoản bị tạm khóa 15 phút do nhập sai mật khẩu 5 lần |
+| `ORGANIZER_NOT_VERIFIED`       | 403         | Ban tổ chức chưa được quản trị viên duyệt hồ sơ          |
+| `NOT_FOUND`                    | 404         | Tài nguyên không tồn tại                                 |
+| `INSUFFICIENT_TICKET_CAPACITY` | 409         | Không còn đủ vé hoặc ghế trống                           |
+| `CONFLICT_VERSION`             | 409         | Xung đột phiên bản dữ liệu khi cập nhật đồng thời        |
+| `TOO_MANY_REQUESTS`            | 429         | Gửi yêu cầu vượt quá giới hạn tần suất cho phép          |
+| `INTERNAL_SERVER_ERROR`        | 500         | Lỗi xử lý nội bộ phía máy chủ                            |
 
 ### Xác thực và phân quyền
 
@@ -136,6 +136,8 @@ Xác thực địa chỉ email.
 #### `POST /api/v1/auth/login`
 
 Đăng nhập hệ thống.
+
+- Giới hạn theo IP mỗi phút: `login` 20, `register` 10, `check-identifier` 30; vượt ngưỡng trả `429` với mã `RATE_LIMITED`.
 
 - Request body: `{ "email": "nguyenan@example.com", "password": "Password123!" }`
 - Response 200:
@@ -466,18 +468,6 @@ Giữ chỗ vé trong thời hạn 5 phút với cơ chế tự động phân b�
   - Giới hạn tốc độ giữ chỗ bằng Redis Sliding Window (2 cửa sổ song song: tối đa 3 lần / 5 phút và 10 lần / 1 giờ mỗi tài khoản; vượt ngưỡng trả về `429 Too Many Requests`).
   - Mỗi người mua chỉ được giữ tối đa 1 đơn `PENDING` đang còn hiệu lực tại cùng một thời điểm (khóa tư vấn PostgreSQL theo `userId`; nếu đã có đơn giữ chỗ chưa thanh toán, trả về `409 Conflict` với mã `ACTIVE_HOLD_EXISTS`).
 
-_Lưu ý: Hệ thống vẫn hỗ trợ tương thích trường hợp client chỉ định trực tiếp `seatId`:_
-
-```json
-{
-  "eventId": "e1-uuid",
-  "items": [
-    { "seatId": "s1-uuid", "ticketTypeId": "tt-vip-uuid" },
-    { "seatId": "s2-uuid", "ticketTypeId": "tt-vip-uuid" }
-  ]
-}
-```
-
 - Response 201:
 
 ```json
@@ -512,7 +502,7 @@ _Lưu ý: Hệ thống vẫn hỗ trợ tương thích trường hợp client ch
 
 - Response 400: Mã lỗi `INSUFFICIENT_TICKET_CAPACITY` nếu số lượng ghế trống khả dụng không đủ đáp ứng số lượng vé yêu cầu.
 - Response 403: Mã lỗi `FORBIDDEN_RESOURCE` nếu tài khoản có vai trò `ADMIN`, `ORGANIZER` hoặc `GATE_STAFF` gửi yêu cầu giữ chỗ.
-- Response 409: Mã lỗi `SEAT_ALREADY_HELD` nếu các vị trí ghế được chọn gặp xung đột khóa đồng thời sau các lượt thử lại (retry limit).
+- Máy chủ tự phân bổ ghế; request không nhận `seatId`.
 
 #### `POST /api/v1/booking/release`
 
@@ -818,7 +808,7 @@ Tra cứu thủ công vé dự phòng bằng mã vé tĩnh 32 ký tự kết h�
 
 #### `POST /api/v1/refund/preview`
 
-Tính trước số tiền hoàn lại theo chính sách trước khi xác nhận.
+Tính trước số tiền hoàn lại theo chính sách trước khi xác nhận. Sự kiện đang `SUSPENDED` được hoàn 100% bất kể chính sách (áp dụng cả `refund/request`).
 
 - Request body: `{ "orderId": "order-uuid", "ticketIds": ["ticket-uuid"] }`
 - Response 200: `data` gồm `orderId`, `policyType`, `daysUntilEvent`, `refundPercentage`, `items`, `totalRefundAmount` và `totalFeeDeducted`. Mỗi phần tử `items` có giá gốc, giá sau giảm và số tiền hoàn theo vé.

@@ -16,10 +16,6 @@ export interface CandidateSeat {
   ticketTypeId: string;
 }
 
-export interface LockedExplicitSeat extends CandidateSeat {
-  status: string;
-}
-
 export interface BookingTicketType {
   id: string;
   price: string;

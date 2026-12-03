@@ -1,7 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
-  calculatePayout,
   calculatePayoutFromBps,
   resolveEffectiveFeeRates,
 } from "../src/contexts/payout/domain/payout-calculator";
@@ -13,7 +12,7 @@ describe("PayoutCalculator", () => {
     // platformFee: 98.000.000 * 0.05 = 4.900.000
     // gatewayFee: 100.000.000 * 0.015 = 1.500.000
     // netPayout: 98.000.000 - 4.900.000 - 1.500.000 = 91.600.000
-    const result = calculatePayout(100000000, 2000000);
+    const result = calculatePayoutFromBps(100000000, 2000000);
 
     assert.equal(result.grossRevenue, 100000000);
     assert.equal(result.refundDeduction, 2000000);
@@ -24,7 +23,7 @@ describe("PayoutCalculator", () => {
   });
 
   it("handles zero revenue properly", () => {
-    const result = calculatePayout(0, 0);
+    const result = calculatePayoutFromBps(0, 0);
 
     assert.equal(result.grossRevenue, 0);
     assert.equal(result.refundDeduction, 0);
@@ -35,7 +34,7 @@ describe("PayoutCalculator", () => {
   });
 
   it("handles 100% refunded revenue safely without negative net payout", () => {
-    const result = calculatePayout(50000000, 50000000);
+    const result = calculatePayoutFromBps(50000000, 50000000);
 
     assert.equal(result.grossRevenue, 50000000);
     assert.equal(result.refundDeduction, 50000000);
@@ -47,7 +46,7 @@ describe("PayoutCalculator", () => {
 
   it("rounds money figures correctly to whole VND integers", () => {
     // 33.333.333 revenue, 1.111.111 refund
-    const result = calculatePayout(33333333, 1111111);
+    const result = calculatePayoutFromBps(33333333, 1111111);
 
     assert.equal(Number.isInteger(result.platformFee), true);
     assert.equal(Number.isInteger(result.gatewayFee), true);

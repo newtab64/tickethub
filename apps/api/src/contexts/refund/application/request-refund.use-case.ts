@@ -104,6 +104,7 @@ export class RequestRefundUseCase {
           policyType,
           event.startTime,
           now,
+          event.status,
         );
         assertPercentageEligible(refundPercentage);
 

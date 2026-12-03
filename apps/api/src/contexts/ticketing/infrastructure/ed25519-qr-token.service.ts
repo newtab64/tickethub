@@ -120,34 +120,7 @@ export class Ed25519QrTokenService implements QrTokenService {
     return payload;
   }
 
-  /**
-   * Tạo token giả lập thời gian phát hành phục vụ kiểm thử đơn vị
-   */
-  createTokenForTesting(options: {
-    sub: string;
-    eventId: string;
-    orderId: string;
-    userId: string;
-    issuedAtSecondsAgo: number;
-  }): string {
-    const now = Math.floor(Date.now() / 1000);
-    const iat = now - options.issuedAtSecondsAgo;
-    const exp = iat + QR_TTL_SECONDS;
-
-    const payload: DynamicQrPayload = {
-      sub: options.sub,
-      eventId: options.eventId,
-      orderId: options.orderId,
-      userId: options.userId,
-      nonce: randomUUID(),
-      iat,
-      exp,
-    };
-
-    return this.generateToken(payload);
-  }
-
-  private generateToken(payload: DynamicQrPayload): string {
+  generateToken(payload: DynamicQrPayload): string {
     const header = { alg: "EdDSA", typ: "JWT" };
     const headerB64 = Buffer.from(JSON.stringify(header)).toString("base64url");
     const payloadB64 = Buffer.from(JSON.stringify(payload)).toString(

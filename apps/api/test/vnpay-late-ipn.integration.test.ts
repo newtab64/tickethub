@@ -396,6 +396,47 @@ if (!isSafeTestDb) {
       .where(eq(ticketTypes.id, f.ticketTypeId));
   });
 
+  test("Late refund releases every held standing ticket, not one per order line", async () => {
+    const f = await createLateOrder({
+      seated: true,
+      seatHeldByOther: true,
+      orderStatus: OrderStatus.PENDING,
+    });
+    const [standing] = await db
+      .insert(ticketTypes)
+      .values({
+        eventId: f.eventId,
+        name: `LATE-GA-${f.orderId.slice(0, 8)}`,
+        price: "0.00",
+        capacity: 10,
+        heldCount: 4,
+        isSeated: false,
+        saleStartTime: new Date(0),
+        saleEndTime: new Date(Date.now() + 86_400_000),
+      })
+      .returning();
+    try {
+      await db.insert(orderItems).values({
+        orderId: f.orderId,
+        ticketTypeId: standing!.id,
+        seatId: null,
+        quantity: 4,
+        unitPrice: "0.00",
+        subtotal: "0.00",
+      });
+      assert.equal(
+        await ipnFor(f.transactionRef).process(successCallback(f.amount)),
+        "LATE_REFUND_PENDING",
+      );
+      assert.equal((await inventory(standing!.id)).heldCount, 0);
+    } finally {
+      await db
+        .delete(orderItems)
+        .where(eq(orderItems.ticketTypeId, standing!.id));
+      await db.delete(ticketTypes).where(eq(ticketTypes.id, standing!.id));
+    }
+  });
+
   test("Late IPN restores a free seat and sells it", async () => {
     const f = await createLateOrder({ seated: true });
     assert.equal(

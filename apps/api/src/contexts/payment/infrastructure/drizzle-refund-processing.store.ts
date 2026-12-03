@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, lt, lte, sql } from "drizzle-orm";
 import {
   OrderStatus,
   OutboxStatus,
@@ -21,6 +21,7 @@ import type {
 } from "../domain/refund-processing.ports";
 
 const EVENT_TYPE = "REFUND_REQUESTED";
+const STALE_AFTER_MS = 5 * 60 * 1000;
 
 export class DrizzleRefundProcessingStore implements RefundProcessingStore {
   findPending(limit: number, now: Date): Promise<RefundOutboxEvent[]> {
@@ -41,6 +42,27 @@ export class DrizzleRefundProcessingStore implements RefundProcessingStore {
       )
       .orderBy(asc(outbox.createdAt))
       .limit(limit);
+  }
+
+  async requeueStale(now: Date): Promise<void> {
+    const sent = sql`exists (select 1 from ${refunds}
+      where ${refunds.status} = ${RefundStatus.PROCESSING}
+        and ${outbox.payload} -> 'refundIds' ? ${refunds.id}::text)`;
+    await db
+      .update(outbox)
+      .set({
+        status: OutboxStatus.PENDING,
+        nextRetryAt: now,
+        errorMessage: sql`case when ${sent} then 'REFUND_QUERYDR_PENDING' end`,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(outbox.eventType, EVENT_TYPE),
+          eq(outbox.status, OutboxStatus.PROCESSING),
+          lt(outbox.updatedAt, new Date(now.getTime() - STALE_AFTER_MS)),
+        ),
+      );
   }
 
   async claim(eventId: string, now: Date): Promise<boolean> {

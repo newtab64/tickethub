@@ -4,7 +4,6 @@ import type {
   BookingTicketType,
   CandidateSeat,
   ExpirySweepResult,
-  LockedExplicitSeat,
   NewPendingOrder,
   OrderItemDraft,
   PendingOrderForRelease,
@@ -20,18 +19,6 @@ export interface BookingTransaction {
     now: Date,
   ): Promise<{ id: string; orderCode: string } | null>;
   // --- Giu cho ---
-  /** Khoa ghe chi dinh theo id tang dan (FOR UPDATE). */
-  lockSeatsById(
-    eventId: string,
-    sortedIds: string[],
-  ): Promise<LockedExplicitSeat[]>;
-  /** Chuyen sang HELD cac ghe con trong/het han giu; tra ve id da cap nhat. */
-  holdAvailableSeats(
-    eventId: string,
-    ids: string[],
-    now: Date,
-    expiresAt: Date,
-  ): Promise<string[]>;
   listAvailableSeats(
     eventId: string,
     ticketTypeId: string,
@@ -59,11 +46,6 @@ export interface BookingTransaction {
   ): Promise<{ id: string; orderCode: string }>;
   assignHoldOrder(seatIds: string[], orderId: string): Promise<void>;
   insertOrderItems(orderId: string, items: OrderItemDraft[]): Promise<void>;
-  enqueueOutbox(
-    eventType: string,
-    payload: Record<string, unknown>,
-  ): Promise<void>;
-
   // --- Huy giu cho ---
   cancelPendingOrder(orderId: string, userId: string): Promise<boolean>;
   releaseSeatsOfOrder(orderId: string, now: Date): Promise<void>;

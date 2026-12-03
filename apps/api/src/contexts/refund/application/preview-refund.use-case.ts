@@ -45,6 +45,7 @@ export class PreviewRefundUseCase {
       policyType,
       eventStartTime,
       now,
+      event?.status,
     );
     const daysUntilEvent = computeDaysUntilEvent(eventStartTime, now);
     assertPercentageEligible(refundPercentage);
